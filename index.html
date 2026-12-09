@@ -215,7 +215,7 @@ html[data-theme="dark"] #v5foodfilters button.on{background:var(--olive);color:#
 <section id="book" class="view"><div class="head"><div><div class="ey">CHECKLIST</div><h2>Rezervasyonlar</h2></div><span id="progtext" class="pill"></span></div><div class="progress"><i id="prog"></i></div><div id="books"></div></section>
 <section id="budget" class="view"><div class="head"><div><div class="ey">3 YETİŞKİN</div><h2>Atraksiyon bütçesi</h2></div></div><div class="budget"><span>Planlama toplamı</span><strong id="total"></strong><small>Aşağıdaki fiyatı girilmiş atraksiyonlar. Ulaşım, yemek, otel, Ronda ve flamenco dahil değil.</small></div><div class="warn">⚠️ Bu rakam planlama tahminidir. Özellikle 2026/27 tatil dönemi tarifeleri ve Medina Azahara ulaşımı satın almadan önce yeniden doğrulanmalı.</div><div id="rows"></div></section>
 <section id="todo" class="view"><div class="head"><div><div class="ey">AÇIK NOKTALAR</div><h2>Tarih yaklaşınca kontrol</h2></div></div><div class="questions" id="questions"></div></section>
-</main><footer>Endülüs Trip Dashboard · v6.2.62 · Son plan güncellemesi 11.11.2026</footer><script>
+</main><footer>Endülüs Trip Dashboard · v6.2.63 · Son plan güncellemesi 09.12.2026</footer><script>
 const D={
 flights:[["22 Ara","Strasbourg (SXB) → Toulouse (TLS)","19:50–21:20",111,3],["23 Ara","Toulouse (TLS) → Málaga (AGP)","06:15–08:05",105,3],["1 Oca","Madrid (MAD) → Montpellier (MPL)","21:15–22:50",54,2],["3 Oca","Montpellier (MPL) → Strasbourg (SXB)","12:50–14:15",66,2]],
 stays:[["Toulouse","22–23 Ara",1,"Première Classe Toulouse - Blagnac Aéroport"],["Málaga","23–25 Ara",2,"Malaga Vibes Apartment · Málaga Centro"],["Granada","25–27 Ara",2,"Aljibe de San Miguel Bajo · Albaicín"],["Córdoba","27–29 Ara",2,"Limehome Cordoba Calle Pozanco · C. Pozanco 9"],["Sevilla","29–31 Ara",2,"Airbnb · Calle Atanasio Barrón 8"],["Madrid","31 Ara–1 Oca",1,"Capsule Inn Madrid · Centro"],["Montpellier","1–3 Oca",2,"Campanile PRIME · Gare Saint-Roch"]],
@@ -256,6 +256,7 @@ days:[
     ["Öğleden sonra", "Ronda → Málaga", "Rezervasyondaki dönüşe göre rotayı kısalt.", "Ulaşım", null, "green", null, {"id": "return", "source": "https://damas-sa.es/rutas-y-horarios/"}],
     ["Tur", "🎟️ GetYourGuide · Ronda turu", "Paylaştığın GetYourGuide turu. 24 Aralık için kesin saat, buluşma noktası, süre, dahil olan duraklar ve iptal koşullarını rezervasyon öncesi linkten kontrol et.", "Tur alternatifi", null, "orange", "https://gyg.me/34TLyW00", {"id": 5, "optional": true}],
     ["Tur", "🎟️ GetYourGuide · Ronda turu 2", "İkinci paylaştığın GetYourGuide alternatifi. 24 Aralık için saat, buluşma noktası, süre, Ronda/Setenil kapsamı ve iptal koşullarını rezervasyon öncesi linkten karşılaştır.", "Tur alternatifi", null, "orange", "https://gyg.me/lWR6etQ4", {"id": 6, "optional": true}],
+    ["Tur", "🎟️ GetYourGuide · Málaga’dan Ronda ve Setenil", "24 Aralık için günübirlik tur seçeneği. Üç kişilik müsaitliği, toplam fiyatı ve Málaga’ya dönüş saatini kontrol et.", "Tur alternatifi", null, "orange", "https://www.getyourguide.com/malaga-l402/von-malaga-aus-ronda-und-setenil-de-las-bodegas-t792550?closeTabOnNavigationBack=true&date_from=2026-12-24", {"id": "ronda-setenil-792550", "optional": true}],
     ["Turla", "Setenil de las Bodegas", "Yalnız tur/araç bağlantısı ve Málaga dönüşü uygunsa.", "Opsiyonel", null, "orange", "https://www.google.com/maps/dir/?api=1&origin=Cuevas+del+Sol+Setenil&destination=La+Telera+1860+Setenil&waypoints=Cuevas+de+la+Sombra+Setenil&travelmode=walking", {"id": 7, "detail": "Toplu taşıma baz planında dahil değil; yalnız bağlantılar uygun çıkarsa tekrar değerlendir. Setenil'e gidilirse Cuevas del Sol → Trejo nehri köprüsü → Cuevas de la Sombra → La Telera 1860 yürüyüşü (45–60 dk; yemek hariç). Ronda–Setenil arası araç/tur transferi gerekir.", "optional": true}],
     ["Setenil", "⭐ La Telera 1860", "Trejo kıyısında öğle yemeği. Arife açılışını sor.", "Local food · opsiyonel", null, "orange", null, {"id": 8, "detail": "Cuevas de la Sombra'da, Trejo nehri kıyısında teraslı neotaberna. Yerel ürünleri modern yorumluyor; Payoyiana, iberik ürünleri ve carrillera öne çıkıyor. Setenil programa girerse yemek durağı olarak değerlendir; 24 Aralık açılışı ayrıca doğrulanmalı.", "optional": true}]
   ]],
@@ -364,8 +365,9 @@ days:[
 bookings:[["bus-malaga-granada","ALSA · Málaga → Granada otobüsü","25 Ara · Málaga Eaaa → Granada Estación de Autobuses",14.12,"🟢"],["bus-granada-cordoba","ALSA · Granada → Córdoba otobüsü","27 Ara · Granada Estación de Autobuses → Córdoba",18.33,"🟢"],["alhambra","Alhambra General + Nasrid Palaces","26 Ara · Nasrid 14:00",22.27,"🟢"],["alcazar","Real Alcázar · BOOKED","30 Ara · 10:00 · 3 kişi · €46,50 toplam",15.5,"🟢"],["cathedral","Catedral + Giralda","30 Ara",13,"🔴"],["setas","Las Setas gün batımı","30 Ara",16,"🔴"],["train-cordoba-sevilla","Córdoba → Sevilla treni","29 Ara · 08:12–09:05 · Córdoba–Julio Anguita → Sevilla–Santa Justa",15,"🟢"],["train","Sevilla → Madrid treni","31 Ara · 07:13–09:52 · OUIGO 06477",17,"🟢"],["prado","Museo del Prado","31 Ara · 10:00–14:00 · sabah bileti uygunsa",15,"🔴"],["nye","Yılbaşı akşam yemeği","31 Ara",null,"🔴"]],
 budget:[["Málaga Alcazaba",21],["Alhambra General",66.81],["Mezquita-Catedral",45],["Real Alcázar",46.5],["Catedral + Giralda",39],["Las Setas",48],["Museo del Prado",45]],
 questions:[
+  ["Öncelikli · 24 Aralık Ronda turuna karar ver", "24 Aralık planındaki üç GetYourGuide seçeneğini karşılaştır. Üç kişilik müsaitliğe, toplam fiyata, buluşma noktasına, kalkış ve Málaga’ya dönüş saatine, tur süresine, Setenil’in dahil olup olmadığına ve iptal koşullarına bak. Tur veya Damas/Renfe ile kendi başımıza gitme seçeneklerinden birini seç."],
   ["1 Aralık · Montpellier transfer + otel kontrolü", "Eylül 2026 tarihli 620 tarifesi pazar ve tatilleri kapsıyor. 1 Ocak 22:50 iniş sonrası 23:30 son servis ve gece L1 bağlantısını, 3 Ocak için 10:00 hedef seferini tekrar kontrol et. Gece bağlantısı kaçarsa havalimanından Campanile PRIME’a doğrudan taksi."],
-  ["24 Aralık · Ronda", "24 Aralık için Damas/Renfe gidiş ve dönüşünü birlikte doğrula. GetYourGuide seçenekleri (https://gyg.me/34TLyW00 ve https://gyg.me/lWR6etQ4) için saat, buluşma, süre ve Setenil kapsamını karşılaştır. Baños Árabes’in 2026 arife saati teyide bağlı; El Lechuguita ve diğer öğle yemeği seçeneklerini kontrol et."],
+  ["24 Aralık · Ronda", "24 Aralık için Damas/Renfe gidiş ve dönüşünü birlikte doğrula. Baños Árabes’in 2026 arife saati teyide bağlı; El Lechuguita ve diğer öğle yemeği seçeneklerini kontrol et."],
   ["25 Aralık · Granada", "✓ ALSA BOOKED: 09:25 Málaga Eaaa → 11:00 Granada otogarı. 08:15 konaklamadan çıkış, 08:55 otogarda hazır olma hedefi. Otogar→Cascajal 2 bağlantısı ve erken valiz bırakmayı doğrula. 3 kişi toplam ödeme €42,36. Akşam için Bar Ávila / Rosario Varela / Bar FM gibi seçeneklerden gerçekten açık olanı seç; El Bañuelo 25 Aralık kapalı."],
   ["26 Aralık · Granada", "✓ Alhambra General biletleri alındı; Nasrid Palaces giriş saati 14:00 sabit. Sabah Generalife / Partal / Alcazaba bölümlerini 14:00 girişine göre planla. 18:00 Centro José Guerrero modern sanat ziyareti; 26 Aralık özel açılışını kontrol et. El Bañuelo iç ziyareti için ek zaman gerekebilir."],
   ["27 Aralık · Córdoba", "✓ ALSA BOOKED: 08:30 Granada otogarı → 11:15 Córdoba. 07:00 konaklamadan çıkış, 08:00 otogar hedefi. Valiz bırakma ve dönüş taksisini önceden ayarla; Medina ziyaretçi merkezine 12:30 civarı ulaşılamazsa Alcázar bahçelerini ve Baños/C3A seçeneklerinden birini kontrol et. Medina pazar 15:00’te kapanır. ALSA toplam ödeme €97,35 / 3 kişi."],
@@ -644,7 +646,7 @@ if("serviceWorker" in navigator)window.addEventListener("load",async()=>{
   let reloading=false;
   const hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});
-  const reg=await navigator.serviceWorker.register("./sw.js?v=6.2.62",{updateViaCache:"none"});
+  const reg=await navigator.serviceWorker.register("./sw.js?v=6.2.63",{updateViaCache:"none"});
   await reg.update();
  }catch(e){}
 });
@@ -667,10 +669,10 @@ if("serviceWorker" in navigator)window.addEventListener("load",async()=>{
    paint();
  });
 })();
-</script><script src="./app-v6.js?v=6.2.62"></script><script>
+</script><script src="./app-v6.js?v=6.2.63"></script><script>
 setTimeout(()=>{
  if(window.ENDULUS_APP_READY===true)return;
  const box=document.querySelector("#staygrid");
- if(box)box.insertAdjacentHTML("afterbegin",'<div class="v5warn" style="margin-bottom:14px"><b>⚠️ Güncel konaklama modülü yüklenemedi.</b><br>Sayfayı yenile. Sorun devam ederse build bilgisini bildir: 6.2.62.</div>');
+ if(box)box.insertAdjacentHTML("afterbegin",'<div class="v5warn" style="margin-bottom:14px"><b>⚠️ Güncel konaklama modülü yüklenemedi.</b><br>Sayfayı yenile. Sorun devam ederse build bilgisini bildir: 6.2.63.</div>');
 },1200);
 </script></body></html>
