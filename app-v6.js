@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.63";
+window.ENDULUS_APP_BUILD="6.2.64";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -264,12 +264,21 @@ function renderActions(){
  const box=document.querySelector("#v6actions");if(!box)return;
  const required=D.bookings.filter(b=>state.reservations[b[0]].status!=="booked");
  const missingStays=D.stays.filter(s=>state.stays[s[0]].status!=="booked").length;
- let html="";
+ let html='<div class="v6action"><b>🔴 24 Aralık · Ronda turuna karar ver</b>'+
+  '<span>3 kişi · Müsaitlik, fiyat ve saatleri karşılaştır.</span>'+
+  '<button type="button" class="v6action-link" id="rondaTourAction">Tur seçeneklerini aç</button></div>';
  if(required.length){const b=required[0],st=STATUS[state.reservations[b[0]].status]||STATUS.required;html+='<div class="v6action"><b>🔴 '+escapeHtml(b[1])+'</b><span>'+escapeHtml(b[2])+' · '+st[0]+'</span></div>'}
  if(required.length>1){const b=required[1];html+='<div class="v6action"><b>🟠 Sonra: '+escapeHtml(b[1])+'</b><span>'+escapeHtml(b[2])+'</span></div>'}
  if(missingStays)html+='<div class="v6action"><b>🏨 '+missingStays+' konaklama bekliyor</b><span>Konaklama sekmesinde seçtikçe Booked yap.</span></div>';
- if(!required.length&&!missingStays)html='<div class="v6action v6done"><b>✓ Ana rezervasyonlar tamam</b><span>Yalnız tarih yaklaşınca tatil saatlerini tekrar doğrula.</span></div>';
+ if(!required.length&&!missingStays)html+='<div class="v6action v6done"><b>✓ Ana rezervasyonlar tamam</b><span>Tatil saatlerini tekrar doğrula.</span></div>';
  box.innerHTML=html;
+ box.querySelector("#rondaTourAction").onclick=()=>{
+  activeDay=TRIP_DATES.indexOf("2026-12-24");
+  renderTravel();
+  go("v61travel");
+  const options=dayTimeline.querySelector(".agenda-options");
+  if(options){options.open=true;options.scrollIntoView({block:"start"});}
+ };
 }
 function renderEditBar(){
  ["stays","book","v5realbudget"].forEach(id=>{const s=document.getElementById(id);if(!s)return;let old=s.querySelector(".v6bar");if(old)old.remove();let bar=document.createElement("div");bar.className="v6bar";bar.innerHTML='<b>'+(edit?"✎ Edit Mode açık":"Görüntüleme modu")+'</b><span>'+(edit?"Değişiklikler otomatik kaydedilir.":"Sağ üstteki ✎ Düzenle ile alanları aç.")+'</span>';s.insertBefore(bar,s.firstChild.nextSibling)});
