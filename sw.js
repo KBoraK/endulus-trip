@@ -1,7 +1,7 @@
-const BUILD="6.2.68",CACHE="endulus-"+BUILD;
+const BUILD="6.2.69",CACHE="endulus-"+BUILD;
 const root=new URL(self.registration.scope);
 const absolute=path=>new URL(path,root).href;
-const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg","./app-v6.js?v="+BUILD,"./roadbook.css?v="+BUILD,"./october/","./october/index.html","./october/guide.html","./refresh.html"];
+const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg","./app-v6.js?v="+BUILD,"./roadbook.css?v="+BUILD,"./refresh.html"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(p=>new Request(absolute(p),{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("endulus-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 const shellPaths=new Set(CORE.map(p=>new URL(p,root).pathname));

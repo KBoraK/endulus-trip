@@ -1,6 +1,6 @@
 /* Roadbook 6.2.67 — compact, accessible travel-first layout */
-:root{--surface:#fffdf8;--surface-2:#f5f1e8;--ink:#26332b;--paper:#f6f4ee;--primary:#475f4d;--accent-strong:#96452a;--stroke:#d8dcd2;--appbar-h:72px}
-html[data-theme="dark"]{--surface:#242a23;--surface-2:#2b332b;--ink:#f3f4ed;--paper:#191e1a;--primary:#c0d3bd;--accent-strong:#f0a489;--stroke:#485448}
+:root{--surface:#fcf7ee;--surface-2:#f2eadf;--ink:#293027;--paper:#eee8dc;--primary:#59674e;--accent-strong:#9d4c2e;--stroke:#d8cdbd;--appbar-h:72px}
+html[data-theme="dark"]{--surface:#26241f;--surface-2:#2d2a24;--ink:#f2eadf;--paper:#1b1a17;--primary:#b5c0a3;--accent-strong:#efab86;--stroke:#49443a}
 html{scroll-padding-top:calc(var(--appbar-h) + 18px);scroll-behavior:auto}
 body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.5}
 html[data-theme="dark"] body{background:var(--paper)}
@@ -39,8 +39,8 @@ select,button{touch-action:manipulation}
 .more-grid button,.more-grid a{display:flex;align-items:center;padding:12px;min-height:52px;background:var(--surface-2);border:1px solid var(--stroke);border-radius:12px;text-align:left;text-decoration:none;color:var(--ink);font-size:.9rem;font-weight:700;white-space:normal}
 .update-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface-2);border:1px solid var(--stroke);padding:8px 12px;border-radius:12px;margin-bottom:12px}
 .update-banner button{padding:8px 14px;border-radius:10px;background:var(--primary);color:var(--surface);border:0}
-.v5hero{min-height:0;padding:24px;background:linear-gradient(125deg,#34483a,#496650 72%,#716548);border:0;border-radius:22px;color:#fff;box-shadow:none}
-html[data-theme="dark"] .v5hero{background:linear-gradient(125deg,#34483a,#43604b);color:#fff}
+.v5hero{min-height:0;padding:24px;background:linear-gradient(125deg,#3b4c39,#62674b 65%,#a35d3e);border:0;border-radius:22px;color:#fff;box-shadow:none}
+html[data-theme="dark"] .v5hero{background:linear-gradient(125deg,#333c2c,#5a5940 70%,#75432e);color:#fff}
 .v5hero .ey{color:#f7d7af}.v5hero h2{font-size:clamp(30px,5vw,46px);margin:6px 0;font-weight:700;color:white}
 .v5hero p{font-size:.92rem;margin:7px 0;line-height:1.55;color:#fff}.archive-link{display:inline-flex;color:#fff;min-height:44px;align-items:center;text-decoration:underline;font-weight:650}
 .v5home{gap:14px}.home-day{grid-column:1/-1}
