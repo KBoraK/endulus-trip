@@ -1,73 +1,28 @@
-const BUILD="6.2.66";
-const CACHE="endulus-"+BUILD;
-const APP="./app-v6.js?v="+BUILD;
-const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg",APP];
-
-self.addEventListener("install",event=>{
- event.waitUntil(
-  caches.open(CACHE)
-   .then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:"reload"}))))
-   .then(()=>self.skipWaiting())
- );
-});
-
-self.addEventListener("activate",event=>{
- event.waitUntil(
-  caches.keys()
-   .then(keys=>Promise.all(keys.filter(k=>k.startsWith("endulus-")&&k!==CACHE).map(k=>caches.delete(k))))
-   .then(()=>self.clients.claim())
- );
-});
-
+const BUILD="6.2.67",CACHE="endulus-"+BUILD;
+const root=new URL(self.registration.scope);
+const absolute=path=>new URL(path,root).href;
+const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg","./app-v6.js?v="+BUILD,"./roadbook.css?v="+BUILD,"./october/","./october/index.html","./october/guide.html","./refresh.html"];
+self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(p=>new Request(absolute(p),{cache:"reload"})))).then(()=>self.skipWaiting())));
+self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("endulus-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+const shellPaths=new Set(CORE.map(p=>new URL(p,root).pathname));
 self.addEventListener("fetch",event=>{
- const req=event.request;
- if(req.method!=="GET")return;
- const url=new URL(req.url);
- if(url.origin!==self.location.origin)return;
-
- const networkFresh=()=>fetch(req,{cache:"no-store"});
-
- // Root navigation: network first, one canonical offline fallback.
- if(req.mode==="navigate"){
-  const rootPath=new URL(self.registration.scope).pathname;
-  const normalizedRoot=rootPath.endsWith("/")?rootPath:rootPath+"/";
-  const isRoot=url.pathname===normalizedRoot||url.pathname===normalizedRoot+"index.html";
-  if(isRoot){
-   event.respondWith(
-    networkFresh()
-     .then(res=>{
-      if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put("./index.html",copy))}
-      return res;
-     })
-     .catch(()=>caches.match("./index.html"))
-   );
-   return;
+ const req=event.request,url=new URL(req.url);
+ if(req.method!=="GET"||url.origin!==root.origin||!url.pathname.startsWith(root.pathname))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  // One cache per release: serve matching HTML, JS and CSS together.
+  if(req.mode==="navigate"&&shellPaths.has(url.pathname)){
+   let path=url.pathname;
+   if(path===root.pathname+"index.html")path=root.pathname;
+   const cached=await cache.match(new URL(path,root.origin).href);
+   if(cached)return cached;
   }
-  event.respondWith(networkFresh().catch(()=>caches.match(req)));
-  return;
- }
-
- // Self-heal old pages that still request app-v6.js?v=<old>.
- // Always use the newest network file when online and one canonical cache key offline.
- if(url.pathname.endsWith("/app-v6.js")){
-  event.respondWith(
-   networkFresh()
-    .then(res=>{
-     if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put(APP,copy))}
-     return res;
-    })
-    .catch(()=>caches.match(APP))
-  );
-  return;
- }
-
- // Other local assets: network first, cache fallback.
- event.respondWith(
-  networkFresh()
-   .then(res=>{
-    if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put(req,copy))}
-    return res;
-   })
-   .catch(()=>caches.match(req))
- );
+  const exact=await cache.match(req);
+  if(exact)return exact;
+  // Unknown versions must use network rather than a mismatched old script.
+  try{return await fetch(req)}catch(error){
+   if(req.mode==="navigate")return new Response("Çevrimdışı: bu sayfa önceden indirilmedi.",{status:503,headers:{"Content-Type":"text/plain;charset=utf-8"}});
+   return new Response("",{status:503});
+  }
+ })());
 });

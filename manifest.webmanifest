@@ -1,11 +1,11 @@
 {
   "name": "Endülüs Roadbook",
   "short_name": "Endülüs",
-  "start_url": "./?build=6.2.46",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#eee8dc",
-  "theme_color": "#eee8dc",
+  "background_color": "#f6f4ee",
+  "theme_color": "#f6f4ee",
   "description": "Endülüs 2026–27 kişisel seyahat dashboard'u",
   "categories": [
     "travel",
@@ -21,9 +21,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Travel Mode",
+      "name": "Günlük plan",
       "short_name": "Bugün",
-      "url": "./?build=6.2.46#travel",
+      "url": "./#travel",
       "icons": [
         {
           "src": "icon.svg",
@@ -35,7 +35,7 @@
     {
       "name": "Rezervasyonlar",
       "short_name": "Biletler",
-      "url": "./?build=6.2.46#book",
+      "url": "./#book",
       "icons": [
         {
           "src": "icon.svg",

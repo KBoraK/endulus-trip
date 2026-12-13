@@ -1,5 +1,5 @@
 {
-  "build": "6.2.66",
+  "build": "6.2.67",
   "updated": "2026-12-13",
-  "note": "Add luggage locations, prioritize Ronda tour, schedule Málaga lights, clarify Granada transit, replace Córdoba day trip and correct Giralda booking link."
+  "note": "Travel-first mobile navigation; unified views and daily actions; expense and backup fixes; reservation tracking; offline shell."
 }
