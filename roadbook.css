@@ -158,3 +158,6 @@ footer{padding:18px;font-size:.8rem}
 @media print{.appbar,.tabs,.more-menu,.day-quick,.v61daynav,.update-banner,.agenda-toolbar button{display:none!important}#mainContent{padding:10px}.view.on{animation:none}.agenda-item{break-inside:avoid}}
 
 .appbar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.question.is-done .v61check{background:var(--primary);color:var(--surface)}
+@media(max-width:1099px){body.pwa-standalone{--appbar-h:calc(64px + env(safe-area-inset-top))}body.pwa-standalone .appbar{padding-top:calc(8px + env(safe-area-inset-top))}}

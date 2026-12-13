@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.67";
+window.ENDULUS_APP_BUILD="6.2.68";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -272,7 +272,14 @@ function renderStays(){
  luggageCard(stayCity)+
  '<div class="v6fields"><label>Durum<select data-stay="'+escapeHtml(stayCity)+'" data-field="status"><option value="booked" '+(v.status==="booked"?"selected":"")+'>Rezerve</option><option value="todo" '+(v.status==="todo"?"selected":"")+'>Bekliyor</option></select></label><label>Toplam fiyat (€)<input inputmode="decimal" data-stay="'+escapeHtml(stayCity)+'" data-field="price" value="'+escapeHtml(v.price)+'"></label><label class="wide">Konaklama adı<input data-stay="'+escapeHtml(stayCity)+'" data-field="name" value="'+escapeHtml(v.name||b.name)+'"></label><label class="wide">Adres / bölge<input data-stay="'+escapeHtml(stayCity)+'" data-field="area" value="'+escapeHtml(v.area||b.area)+'"></label></div></article>';
  box.querySelectorAll("[data-staycity]").forEach(btn=>btn.onclick=()=>{stayCity=btn.dataset.staycity;renderStays();renderEditBar()});
- box.querySelectorAll("[data-stay]").forEach(el=>el.onchange=()=>{state.stays[el.dataset.stay][el.dataset.field]=el.value;save();renderStays();renderBudget();renderActions();renderEditBar();renderTravel();renderPlan();renderNotes()});
+ box.querySelectorAll("[data-stay]").forEach(el=>el.onchange=()=>{
+  const city=el.dataset.stay,record=state.stays[city];record[el.dataset.field]=el.value;
+  const card=box.querySelector(".v6stay");card.querySelector("h3").textContent=record.name||b.name;
+  const badge=card.querySelector(".v6badge");badge.textContent=record.status==="booked"?"✓ Rezerve":"Bekliyor";badge.classList.toggle("booked",record.status==="booked");
+  card.querySelector(".v6summary").innerHTML='<b>'+escapeHtml(city)+'</b><br>'+escapeHtml(record.area||b.area)+'<br><b>'+money(record.price)+'</b> · toplam konaklama';
+  const mapLink=card.querySelector(".actions a:last-child");mapLink.href=maps(record.area!==b.area?record.area+" "+city:b.mapQuery);
+  save();renderBudget();renderActions();renderTravel();renderPlan();renderNotes();
+ });
 }
 let bookingFilter="all",bookingDate="";
 function renderBookings(){
@@ -288,7 +295,12 @@ function renderBookings(){
   ["Málaga → Ronda → Setenil → Málaga","ronda-tour"],["Málaga → Granada","bus-malaga-granada"],["Granada → Córdoba","bus-granada-cordoba"],["Córdoba → Sevilla","train-cordoba-sevilla"],["Sevilla → Madrid","train"]
  ].map(([title,id])=>[title,state.reservations[id]?.status==="booked"?"BOOKED":"BEKLİYOR"])));
  if(!box.innerHTML)box.innerHTML='<p class="empty-state">Bu durumda rezervasyon yok.</p>';
- box.querySelectorAll("[data-res]").forEach(el=>el.onchange=()=>{state.reservations[el.dataset.res][el.dataset.field]=el.value;save();renderBookings();renderBudget();renderActions();renderTravel();renderPlan()});
+ box.querySelectorAll("[data-res]").forEach(el=>el.onchange=()=>{
+  const id=el.dataset.res,record=state.reservations[id],b=getBooking(id);record[el.dataset.field]=el.value;save();
+  if(el.dataset.field==="status")renderBookings();
+  else{const meta=el.closest(".v6book").querySelector(".v6bookmeta");meta.textContent=(b[3]!=null?money(b[3])+" pp · 3 kişi plan: "+money(b[3]*3):"Fiyat henüz girilmedi")+(record.time?" · "+record.time:"")+(record.total!==""?" · Ödeme: "+money(record.total):"")+(record.verified?" · son kontrol "+record.verified:"")}
+  renderBudget();renderActions();renderTravel();renderPlan();
+ });
  const n=booked,p=Math.round(n/D.bookings.length*100);
  const bar=document.querySelector("#prog"),txt=document.querySelector("#progtext");if(bar)bar.style.width=p+"%";if(txt)txt.textContent=n+"/"+D.bookings.length+" alındı";
 }
@@ -465,7 +477,7 @@ let travelDone=validProgress(readJSON(TRAVEL_KEY,{}));
 D.days.forEach(day=>day[4].forEach((item,index)=>{item[7]??={id:index}}));
 
 const externalLink=(url,label,classes="ticketlink")=>
-  '<a class="'+classes+'" href="'+escapeHtml(url)+'" target="_blank" rel="noopener">'+escapeHtml(label)+' ↗</a>';
+  '<a class="'+classes+'" href="'+escapeHtml(url)+'" target="_blank" rel="noopener">'+escapeHtml(label)+'</a>';
 
 function travelDir(origin,destination,mode,waypoints){
  const params=new URLSearchParams({api:"1",origin,destination,travelmode:mode});
@@ -564,7 +576,7 @@ function renderPlan(){
   '<div class="timeline"><button type="button" class="action primary open-day" data-open-day="'+i+'">Bu günü aç</button>'+dayLodging(day[0])+dayRoutes(day[0])+renderAgenda(day)+'</div></details>').join("");
  const expand=document.querySelector("#expand");
  function syncExpand(){const visible=[...days.querySelectorAll(".day:not([hidden])")];expand.textContent=visible.length&&visible.every(d=>d.open)?"Tümünü kapat":"Tümünü aç"}
- days.addEventListener("toggle",syncExpand,true);
+ days.ontoggle=syncExpand;days.removeEventListener("toggle",days._syncExpand,true);days._syncExpand=syncExpand;days.addEventListener("toggle",syncExpand,true);
  expand.onclick=()=>{
   const visible=[...days.querySelectorAll(".day:not([hidden])")];
   const open=visible.some(d=>!d.open);
@@ -668,7 +680,7 @@ document.getElementById("closeMore").onclick=()=>closeMore(true);
 more.addEventListener("click",e=>{if(e.target===more)closeMore(true)});
 more.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeMore(true)}else if(e.key==="Tab"){const nodes=[...more.querySelectorAll("button,a")];if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus()}}});
 function urlFor(view){return "#"+hashes[view]+(view==="v61travel"?"/"+TRIP_DATES[activeDay]:"")}
-function selectDay(index,replaceHash=true){if(!Number.isInteger(index)||index<0||index>=TRIP_DATES.length)return;activeDay=index;renderTravel();if(currentView==="v61travel"){document.getElementById("appbar-context").textContent=D.days[activeDay][1].split(" · ")[0]+" · "+D.days[activeDay][2];if(replaceHash)history.replaceState(null,"",urlFor("v61travel"))}}
+function selectDay(index,replaceHash=true){if(!Number.isInteger(index)||index<0||index>=TRIP_DATES.length)return;activeDay=index;renderTravel();if(currentView==="v61travel"){document.getElementById("appbar-context").textContent=D.days[activeDay][1].split(" · ")[0]+" · "+D.days[activeDay][2];if(replaceHash){history.replaceState(null,"",urlFor("v61travel"));window.scrollTo({top:0,behavior:"instant"})}}}
 function navigate(view,opts={}){
  if(!Object.hasOwn(hashes,view))view="v5home";
  closeMore();if(opts.day!==undefined)selectDay(opts.day,false);
@@ -689,6 +701,7 @@ function navigate(view,opts={}){
  else if(view==="v5realbudget"&&opts.expense){const date=document.getElementById("expenseDate");date.value=TRIP_DATES[activeDay];date.dispatchEvent(new Event("change"));document.getElementById("expenseLog")?.scrollIntoView({block:"start",behavior:"instant"})}
  else window.scrollTo({top:0,behavior:"instant"});
 }
+document.querySelector(".skip-link")?.addEventListener("click",e=>{e.preventDefault();document.getElementById("mainContent").focus();document.getElementById("mainContent").scrollIntoView({block:"start",behavior:"instant"})});
 document.addEventListener("click",e=>{
  const nav=e.target.closest(".tabs [data-v],[data-v5go],[data-jump],[data-open-day],[data-dayquick],[data-open-book],[data-mapday]");
  if(!nav)return;
