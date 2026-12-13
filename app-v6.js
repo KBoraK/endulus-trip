@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.65";
+window.ENDULUS_APP_BUILD="6.2.66";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -30,7 +30,7 @@ const bookedStayData={
   area:"Albaicín · C. Cascajal 2",
   url:"https://www.booking.com/hotel/es/aljibe-de-san-miguel-bajo.html?aid=2438770&checkin=2026-12-25&checkout=2026-12-27&no_rooms=1&group_adults=3&selected_currency=EUR",
   mapQuery:"Calle Cascajal 2, Granada, Spain",
-  note:"25–27 Aralık · 2 gece · 3 kişi · €227,70 toplam · rezervasyon ekranında ücretsiz iptal."
+  note:"25–27 Aralık · 2 gece · 3 kişi · €227,70 toplam · rezervasyon ekranında ücretsiz iptal. Albaicín dar, taş döşeli ve yokuşlu: otogardan 33 → Catedral → C31 → San Miguel Bajo (1024), kısa yürüyüş; valizle taksi daha rahat."
  },
  "Córdoba":{
   name:"Limehome Cordoba Calle Pozanco",price:166.75,provider:"Booking.com",
@@ -200,6 +200,43 @@ function bookingEstimatedTotal(id){
 }
 function bookedActivityTotal(){return Object.keys(state.reservations).filter(id=>!isTransportBooking(id)).reduce((s,id)=>s+bookingEstimatedTotal(id),0)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+const LUGGAGE={
+ "Málaga": [
+  "Lock & Store · Larios",
+  "Calle Esparteros 9, Málaga",
+  "https://www.lockandstore.es/",
+  "07:30–00:00 · günlük 9,50 €’dan; Calle Cañón 7 ikinci şube."
+ ],
+ "Granada": [
+  "Plaza Nueva Locker",
+  "Hotel Plaza Nueva · Calle Imprenta 2, Granada",
+  "https://plazanuevalocker.com/",
+  "25 Aralık için çalışma saatini ve rezervasyonu doğrula."
+ ],
+ "Córdoba": [
+  "Otogar bagaj dolapları",
+  "Estación de Autobuses de Córdoba",
+  "https://www.estacionautobusescordoba.es/servicios-estacion/consignas/",
+  "İstasyon 06:00–01:00; dolap boyutu ve müsaitliğini önceden kontrol et."
+ ],
+ "Sevilla": [
+  "Stow Your Bags · Santa Justa",
+  "Avenida José Laguillo 22, Sevilla",
+  "https://www.stowyourbags.com/es/shop/sevilla/estacion-de-santa-justa/",
+  "07:00–23:00 · dolap boyutuna göre rezervasyon."
+ ],
+ "Madrid": [
+  "Star Lockers",
+  "Calle de la Aduana 17, Madrid",
+  "https://starlockers.es/",
+  "24/7 · 31 Aralık ve 1 Ocak için önceden dolap boyutu/müsaitliğini kontrol et."
+ ]
+};
+function luggageCard(city){
+ const item=LUGGAGE[city];if(!item)return "";
+ const [name,address,url,note]=item;
+ return '<div class="day-lodging"><strong>🧳 Valiz bırakma · yedek</strong><span>'+escapeHtml(name+' · '+address)+'</span><span>'+escapeHtml(note)+'</span><div class="item-links"><a class="ticketlink" href="'+escapeHtml(url)+'" target="_blank" rel="noopener">Rezervasyon ↗</a><a class="ticketlink" href="'+escapeHtml(maps(name+' '+address))+'" target="_blank" rel="noopener">Harita ↗</a></div></div>';
+}
 let stayCity="Málaga";
 function renderStays(){
  const box=document.querySelector("#staygrid");if(!box)return;
@@ -212,6 +249,7 @@ function renderStays(){
  '<div class="v6summary"><b>'+escapeHtml(stayCity)+'</b><br>'+escapeHtml(b.area)+'<br><b>'+money(v.price||b.price)+'</b> · toplam konaklama</div>'+
  '<div class="actions"><a class="action primary" target="_blank" rel="noopener" href="'+b.url+'">'+escapeHtml(b.provider)+' ↗</a><a class="action" target="_blank" rel="noopener" href="'+maps(b.mapQuery||b.area+" "+stayCity)+'">⌖ Harita</a></div>'+
  '<div class="v5warn" style="margin-top:12px"><b>Rezervasyon:</b> '+escapeHtml(b.note)+'</div>'+
+ luggageCard(stayCity)+
  '<div class="v6fields"><label>Durum<select data-stay="'+escapeHtml(stayCity)+'" data-field="status"><option value="booked" selected>Rezerve</option><option value="todo">Bekliyor</option></select></label><label>Toplam fiyat (€)<input inputmode="decimal" data-stay="'+escapeHtml(stayCity)+'" data-field="price" value="'+escapeHtml(v.price||String(b.price))+'"></label><label class="wide">Konaklama adı<input data-stay="'+escapeHtml(stayCity)+'" data-field="name" value="'+escapeHtml(v.name||b.name)+'"></label><label class="wide">Adres / bölge<input data-stay="'+escapeHtml(stayCity)+'" data-field="area" value="'+escapeHtml(v.area||b.area)+'"></label></div></article>';
  box.querySelectorAll("[data-staycity]").forEach(btn=>btn.onclick=()=>{stayCity=btn.dataset.staycity;renderStays();renderEditBar()});
  box.querySelectorAll("[data-stay]").forEach(el=>el.onchange=()=>{state.stays[el.dataset.stay][el.dataset.field]=el.value;save();renderStays();renderBudget();renderActions();renderEditBar()});
@@ -264,8 +302,8 @@ function renderActions(){
  const box=document.querySelector("#v6actions");if(!box)return;
  const required=D.bookings.filter(b=>state.reservations[b[0]].status!=="booked");
  const missingStays=D.stays.filter(s=>state.stays[s[0]].status!=="booked").length;
- let html='<div class="v6action"><b>🔴 24 Aralık · Ronda turuna karar ver</b>'+
-  '<span>3 kişi · Müsaitlik, fiyat ve saatleri karşılaştır.</span>'+
+ let html='<div class="v6action"><b>🔴 24 Aralık · Önerilen Ronda + Setenil turu</b>'+
+  '<span>08:30 ALLinMALAGA · 87 € / 3 kişi · henüz alınmadı.</span>'+
   '<button type="button" class="v6action-link" id="rondaTourAction">Tur seçeneklerini aç</button></div>';
  if(required.length){const b=required[0],st=STATUS[state.reservations[b[0]].status]||STATUS.required;html+='<div class="v6action"><b>🔴 '+escapeHtml(b[1])+'</b><span>'+escapeHtml(b[2])+' · '+st[0]+'</span></div>'}
  if(required.length>1){const b=required[1];html+='<div class="v6action"><b>🟠 Sonra: '+escapeHtml(b[1])+'</b><span>'+escapeHtml(b[2])+'</span></div>'}
@@ -279,8 +317,9 @@ function renderActions(){
   const options=dayTimeline.querySelector(".agenda-options");
   if(options){
    options.open=true;
-   options.scrollIntoView({block:"start",behavior:"instant"});
   }
+  const recommended=dayTimeline.querySelector('[data-ti="ronda-setenil-792550"]')?.closest(".agenda-item");
+  (recommended||options)?.scrollIntoView({block:"start",behavior:"instant"});
  };
 }
 function renderEditBar(){
@@ -325,18 +364,21 @@ const DAY_TRANSFERS={
   ["Málaga havalimanı → konaklama","Málaga Airport",stayMap("Málaga"),"transit"]
  ],
  3:[
-  ["Málaga konaklama → otogar",stayMap("Málaga"),"Estación de Autobuses de Málaga","walking"],
-  ["Ronda otogarı → eski şehir","Estación de Autobuses de Ronda","Baños Árabes Ronda","walking",["Alameda del Tajo Ronda","Puente Nuevo Ronda","Puente Viejo Ronda"]]
+  ["Málaga konaklama → tur buluşma noktası",stayMap("Málaga"),"Calle San Jacinto 1 Málaga","walking"]
  ],
  4:[
   ["Málaga konaklama → otogar",stayMap("Málaga"),"Estación de Autobuses de Málaga","walking"],
-  ["Granada otogarı → konaklama","Granada Estación de Autobuses",stayMap("Granada"),"transit"]
+  ["Granada otogarı → Catedral · 33","Granada Estación de Autobuses","Gran Vía 1 Catedral Granada","transit"],
+  ["Catedral → San Miguel Bajo · C31","Gran Vía 1 Catedral Granada","San Miguel Bajo Granada","transit"],
+  ["San Miguel Bajo → konaklama","San Miguel Bajo Granada",stayMap("Granada"),"walking"],
+  ["Granada otogarı → konaklama · taksi","Granada Estación de Autobuses",stayMap("Granada"),"driving"]
  ],
  5:[["Alhambra → Realejo","Puerta de la Justicia Alhambra Granada","Campo del Príncipe Granada","walking"]],
  6:[
   ["Granada konaklama → otogar",stayMap("Granada"),"Granada Estación de Autobuses","driving"],
   ["Córdoba otogarı → konaklama","Estación de Autobuses de Córdoba",stayMap("Córdoba"),"walking"],
-  ["Córdoba otogarı → Medina ziyaretçi merkezi","Estación de Autobuses de Córdoba","Centro de Visitantes Medina Azahara Córdoba","driving"]
+  ["Córdoba otogarı → Alcázar bahçeleri","Estación de Autobuses de Córdoba","Alcázar de los Reyes Cristianos Córdoba","walking"],
+  ["Alcázar → C3A","Alcázar de los Reyes Cristianos Córdoba","Centro de Creación Contemporánea de Andalucía Córdoba","walking",["Puente Romano Córdoba"]]
  ],
  8:[
   ["Córdoba konaklama → istasyon",stayMap("Córdoba"),"Estación Córdoba Julio Anguita","walking"],
@@ -398,7 +440,7 @@ function dayLodging(day){
  const hotel=D.hotels[DAY_HOTELS[day]];
  const label=day===3?"Ronda çıkış noktası":day===11?"Gece varışındaki konaklama":"Konaklama";
  return '<div class="day-lodging"><strong>'+label+'</strong><span>'+escapeHtml(hotel.location)+'</span>'+
-  externalLink(maps(hotel.map),hotel.name)+'</div>';
+  externalLink(maps(hotel.map),hotel.name)+'</div>'+luggageCard(({2:"Málaga",4:"Granada",6:"Córdoba",8:"Sevilla",10:"Madrid",11:"Madrid"})[day]);
 }
 
 function itemDetails(day,item){
@@ -419,7 +461,7 @@ function renderDayItem(day,item,done,isTravel){
  const [time,fullName,brief,tag,price,,link,options]=item;
  const name=fullName.replace(/ · BOOKED$/,"");
  const mapLink=options.map?externalLink(maps(options.map),"Harita"):"";
- const officialLink=link?externalLink(link,tag==="Tur alternatifi"?"Tur bağlantısı":"Ziyaret bağlantısı"):"";
+ const officialLink=link?externalLink(link,tag.startsWith("Tur")?"Tur bağlantısı":tag==="Rezervasyon"?"Bilet bağlantısı":"Ziyaret bağlantısı"):"";
  const meta=[tag.includes("BOOKED")?"Rezerveli":"",price!=null?money(price)+" / kişi":""].filter(Boolean);
  const details=itemDetails(day,item);
  const links=mapLink||officialLink?'<div class="item-links">'+mapLink+officialLink+'</div>':"";
