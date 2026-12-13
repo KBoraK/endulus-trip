@@ -1,5 +1,5 @@
 {
-  "build": "6.2.64",
-  "updated": "2026-12-11",
-  "note": "Show the 24 December Ronda tour decision on the home page with direct access to tour options."
+  "build": "6.2.65",
+  "updated": "2026-12-13",
+  "note": "Fix home page Ronda tour options navigation."
 }

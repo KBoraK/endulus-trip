@@ -1,4 +1,4 @@
-const BUILD="6.2.64";
+const BUILD="6.2.65";
 const CACHE="endulus-"+BUILD;
 const APP="./app-v6.js?v="+BUILD;
 const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg",APP];

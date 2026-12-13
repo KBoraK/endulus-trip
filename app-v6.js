@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.64";
+window.ENDULUS_APP_BUILD="6.2.65";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -275,9 +275,12 @@ function renderActions(){
  box.querySelector("#rondaTourAction").onclick=()=>{
   activeDay=TRIP_DATES.indexOf("2026-12-24");
   renderTravel();
-  go("v61travel");
+  document.querySelector('.tabs button[data-v="v61travel"]').click();
   const options=dayTimeline.querySelector(".agenda-options");
-  if(options){options.open=true;options.scrollIntoView({block:"start"});}
+  if(options){
+   options.open=true;
+   options.scrollIntoView({block:"start",behavior:"instant"});
+  }
  };
 }
 function renderEditBar(){
