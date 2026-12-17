@@ -1,14 +1,16 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.71";
+window.ENDULUS_APP_BUILD="6.2.72";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
+const CANCELLED_TRAINS={"train-cordoba-sevilla":{status:"cancelled",time:"",total:"45",verified:"2026-12-15"},"train":{status:"cancelled",time:"",total:"51",verified:"2026-12-15"}};
+const isCancelledTrain=id=>Object.hasOwn(CANCELLED_TRAINS,id);
 const STATUS={
  required:["Rezervasyon gerekli","required"],
  waiting:["Satış / saat bekleniyor","waiting"],
  later:["Tarih yaklaşınca kontrol","later"],
- booked:["Booked","booked"]
+ booked:["Booked","booked"], cancelled:["İptal · iade/değişiklik bekliyor","cancelled"], refunded:["İptal · iade/değişiklik tamamlandı","refunded"]
 };
 const bookedStayData={
  "Toulouse":{
@@ -75,7 +77,7 @@ D.stays.forEach(s=>{
 });
 const reservationDefaults={};
 D.bookings.forEach(b=>reservationDefaults[b[0]]={status:["alhambra","train"].includes(b[0])?"booked":"required",time:b[0]==="alhambra"?"14:00":(b[0]==="train"?"07:13–09:52":""),total:b[0]==="train"?"51":"",verified:b[0]==="alhambra"?"2026-09-29":(b[0]==="train"?"2026-10-03":"")});
-Object.assign(reservationDefaults,{"train-cordoba-sevilla":{status:"booked",time:"08:12–09:05",total:"45",verified:"2026-10-29"}});
+Object.assign(reservationDefaults,CANCELLED_TRAINS);
 Object.assign(reservationDefaults,{"alcazar":{status:"booked",time:"10:00",total:"46.50",verified:"2026-11-09"}});
 const alsaDefaults={
  "bus-malaga-granada":{status:"booked",time:"09:25–11:00",total:"42.36",verified:"2026-10-29"},
@@ -100,6 +102,7 @@ function normalise(raw){
   result.reservations[id]={...defaultValue};
   for(const k of ["time","total","verified"])if(typeof v[k]==="string"||typeof v[k]==="number")result.reservations[id][k]=String(v[k]);
   if(Object.hasOwn(STATUS,v.status))result.reservations[id].status=v.status;
+   if(isCancelledTrain(id))result.reservations[id]={...CANCELLED_TRAINS[id],status:v.status==="refunded"?"refunded":"cancelled"};
  }
  for(const k of Object.keys(result.expenses)){const v=raw?.expenses?.[k];if(typeof v==="string"||typeof v==="number")result.expenses[k]=String(v)}
  if(plain(raw?.notes))for(let i=1;i<=13;i++)if(typeof raw.notes[i]==="string")result.notes[i]=raw.notes[i];
@@ -111,7 +114,7 @@ function load(){
  const canonical=readJSON(KEY,null);
  if(plain(canonical))return normalise(canonical);
  const state=normalise({expenses:readJSON("endulusBudgetV5",{}),notes:readJSON("endulusNotesV5",{})});
- const checks=readJSON("endulusChecks",{});for(const k of Object.keys(state.reservations))if(checks[k])state.reservations[k].status="booked";
+ const checks=readJSON("endulusChecks",{});for(const k of Object.keys(state.reservations))if(checks[k]&&!isCancelledTrain(k))state.reservations[k].status="booked";
  return state;
 }
 let state=load(),edit=false;
@@ -144,7 +147,7 @@ if(localStorage.getItem("endulusAlhambraBooked1400V1")!=="1"&&state.reservations
  localStorage.setItem(KEY,JSON.stringify(state));
 }
 if(localStorage.getItem("endulusOuigoMadridBookedV1")!=="1"&&state.reservations?.train){
- Object.assign(state.reservations.train,{status:"booked",time:"07:13–09:52",total:"51",verified:"2026-10-03"});
+ Object.assign(state.reservations.train,CANCELLED_TRAINS.train);
  localStorage.setItem("endulusOuigoMadridBookedV1","1");
  localStorage.setItem(KEY,JSON.stringify(state));
 }
@@ -169,7 +172,11 @@ if(localStorage.getItem("endulusAlsaPaidV1")!=="1"){
  localStorage.setItem("endulusAlsaPaidV1","1");
  localStorage.setItem(KEY,JSON.stringify(state));
 }
-let storageWarning=false;
+if(localStorage.getItem("endulusOuigoCancelled20261215V1")!=="1"){
+  for(const [id,value] of Object.entries(CANCELLED_TRAINS))state.reservations[id]={...value,status:state.reservations[id]?.status==="refunded"?"refunded":"cancelled"};
+  localStorage.setItem("endulusOuigoCancelled20261215V1","1");localStorage.setItem(KEY,JSON.stringify(state));
+ }
+ let storageWarning=false;
 const save=()=>{
  try{localStorage.setItem(KEY,JSON.stringify(state));
  const checks={};Object.entries(state.reservations).forEach(([k,v])=>checks[k]=v.status==="booked");localStorage.setItem("endulusChecks",JSON.stringify(checks));
@@ -285,15 +292,15 @@ let bookingFilter="all",bookingDate="";
 function renderBookings(){
  const box=document.querySelector("#books");if(!box)return;
  const filters=document.querySelector("#bookingFilters");
- const all=D.bookings,booked=all.filter(b=>state.reservations[b[0]].status==="booked").length,dayRows=bookingDate?all.filter(b=>b[2].startsWith(bookingDate)):[];
- if(filters){filters.innerHTML=[["all","Tümü",all.length],["pending","Bekleyen",all.length-booked],["booked","Alınan",booked],...(bookingDate?[["day",bookingDate,dayRows.length]]:[])].map(([key,label,count])=>'<button type="button" class="filter '+(bookingFilter===key?"on":"")+'" data-bookfilter="'+key+'" aria-pressed="'+(bookingFilter===key)+'">'+label+' · '+count+'</button>').join("");filters.querySelectorAll("button").forEach(b=>b.onclick=()=>{bookingFilter=b.dataset.bookfilter;renderBookings()})}
- box.innerHTML=all.filter(b=>bookingFilter==="all"||(bookingFilter==="day"?dayRows.includes(b):(state.reservations[b[0]].status==="booked")===(bookingFilter==="booked"))).map(b=>{
+ const all=D.bookings,active=all.filter(b=>!isCancelledTrain(b[0])),booked=active.filter(b=>state.reservations[b[0]].status==="booked").length,dayRows=bookingDate?all.filter(b=>b[2].startsWith(bookingDate)):[];
+ if(filters){filters.innerHTML=[["all","Tümü",all.length],["pending","Bekleyen",active.length-booked],["booked","Alınan",booked],["cancelled","İptaller",all.length-active.length],...(bookingDate?[["day",bookingDate,dayRows.length]]:[])].map(([key,label,count])=>'<button type="button" class="filter '+(bookingFilter===key?"on":"")+'" data-bookfilter="'+key+'" aria-pressed="'+(bookingFilter===key)+'">'+label+' · '+count+'</button>').join("");filters.querySelectorAll("button").forEach(b=>b.onclick=()=>{bookingFilter=b.dataset.bookfilter;renderBookings()})}
+ box.innerHTML=all.filter(b=>bookingFilter==="all"||(bookingFilter==="day"?dayRows.includes(b):bookingFilter==="cancelled"?isCancelledTrain(b[0]):!isCancelledTrain(b[0])&&(state.reservations[b[0]].status==="booked")===(bookingFilter==="booked"))).map(b=>{
   const v=state.reservations[b[0]],st=STATUS[v.status]||STATUS.required,link=official[b[1]];
-  return '<article class="v6book" data-bookid="'+escapeHtml(b[0])+'"><div class="v6bookhead"><div><div class="ey">'+escapeHtml(b[2])+'</div><h3>'+escapeHtml(b[1])+'</h3><div class="v6bookmeta">'+(b[3]!=null?money(b[3])+' pp · 3 kişi plan: '+money(b[3]*3):'Fiyat henüz girilmedi')+(v.time?' · '+escapeHtml(v.time):'')+(v.total!==""?' · Ödeme: '+money(v.total):'')+(v.verified?' · son kontrol '+escapeHtml(v.verified):'')+'</div>'+(link?'<a class="ticketlink" target="_blank" rel="noopener" href="'+link+'">Resmî sayfa ↗</a>':"")+'</div><span class="v6bookstate '+st[1]+'">'+st[0]+'</span></div><div class="v6bookfields"><label>Durum<select data-res="'+b[0]+'" data-field="status">'+Object.entries(STATUS).map(([k,x])=>'<option value="'+k+'" '+(v.status===k?"selected":"")+'>'+x[0]+'</option>').join("")+'</select></label><label>Saat<input data-res="'+b[0]+'" data-field="time" value="'+escapeHtml(v.time)+'" placeholder="örn. 09:30"></label><label>Toplam ödeme (€)<input inputmode="decimal" data-res="'+b[0]+'" data-field="total" value="'+escapeHtml(v.total)+'" placeholder="'+(b[3]!=null?(b[3]*3).toFixed(2):"0")+'"></label><label>Son kontrol<input type="date" data-res="'+b[0]+'" data-field="verified" value="'+escapeHtml(v.verified)+'"></label></div></article>';
+  return '<article class="v6book" data-bookid="'+escapeHtml(b[0])+'"><div class="v6bookhead"><div><div class="ey">'+escapeHtml(b[2])+'</div><h3>'+escapeHtml(b[1])+'</h3><div class="v6bookmeta">'+(b[3]!=null?money(b[3])+' pp · 3 kişi plan: '+money(b[3]*3):'Fiyat henüz girilmedi')+(v.time?' · '+escapeHtml(v.time):'')+(v.total!==""?' · Ödeme: '+money(v.total):'')+(v.verified?' · son kontrol '+escapeHtml(v.verified):'')+'</div>'+(link?'<a class="ticketlink" target="_blank" rel="noopener" href="'+link+'">Resmî sayfa ↗</a>':"")+'</div><span class="v6bookstate '+st[1]+'">'+st[0]+'</span></div><div class="v6bookfields"><label>Durum<select data-res="'+b[0]+'" data-field="status">'+Object.entries(STATUS).filter(([k])=>isCancelledTrain(b[0])?["cancelled","refunded"].includes(k):!["cancelled","refunded"].includes(k)).map(([k,x])=>'<option value="'+k+'" '+(v.status===k?"selected":"")+'>'+x[0]+'</option>').join("")+'</select></label><label>Saat<input data-res="'+b[0]+'" data-field="time" value="'+escapeHtml(v.time)+'" placeholder="örn. 09:30"></label><label>Toplam ödeme (€)<input inputmode="decimal" data-res="'+b[0]+'" data-field="total" value="'+escapeHtml(v.total)+'" placeholder="'+(b[3]!=null?(b[3]*3).toFixed(2):"0")+'"></label><label>Son kontrol<input type="date" data-res="'+b[0]+'" data-field="verified" value="'+escapeHtml(v.verified)+'"></label></div></article>';
  }).join("");
  window.endulusSyncTransport?.(Object.fromEntries([
-  ["Málaga → Ronda → Setenil → Málaga","ronda-tour"],["Málaga → Granada","bus-malaga-granada"],["Granada → Córdoba","bus-granada-cordoba"],["Córdoba → Sevilla","train-cordoba-sevilla"],["Sevilla → Madrid","train"]
- ].map(([title,id])=>[title,state.reservations[id]?.status==="booked"?"BOOKED":"BEKLİYOR"])));
+  ["Málaga → Ronda → Setenil → Málaga","ronda-tour"],["Málaga → Granada","bus-malaga-granada"],["Granada → Córdoba","bus-granada-cordoba"],["Córdoba → Sevilla","train-cordoba-sevilla"],["Sevilla → Madrid","train"],["Córdoba → Sevilla · yeni ulaşım","train-cordoba-sevilla-replacement"],["Sevilla → Madrid · yeni ulaşım","train-madrid-replacement"]
+ ].map(([title,id])=>[title,isCancelledTrain(id)?(state.reservations[id]?.status==="refunded"?"İPTAL · TAMAMLANDI":"İPTAL"):state.reservations[id]?.status==="booked"?"BOOKED":"BEKLİYOR"])));
  if(!box.innerHTML)box.innerHTML='<p class="empty-state">Bu durumda rezervasyon yok.</p>';
  box.querySelectorAll("[data-res]").forEach(el=>el.onchange=()=>{
   const id=el.dataset.res,record=state.reservations[id],b=getBooking(id);record[el.dataset.field]=el.value;save();
@@ -301,19 +308,20 @@ function renderBookings(){
   else{const meta=el.closest(".v6book").querySelector(".v6bookmeta");meta.textContent=(b[3]!=null?money(b[3])+" pp · 3 kişi plan: "+money(b[3]*3):"Fiyat henüz girilmedi")+(record.time?" · "+record.time:"")+(record.total!==""?" · Ödeme: "+money(record.total):"")+(record.verified?" · son kontrol "+record.verified:"")}
   renderBudget();renderActions();renderTravel();renderPlan();
  });
- const n=booked,p=Math.round(n/D.bookings.length*100);
- const bar=document.querySelector("#prog"),txt=document.querySelector("#progtext");if(bar)bar.style.width=p+"%";if(txt)txt.textContent=n+"/"+D.bookings.length+" alındı";
+ const n=booked,p=Math.round(n/active.length*100);
+ const bar=document.querySelector("#prog"),txt=document.querySelector("#progtext");if(bar)bar.style.width=p+"%";if(txt)txt.textContent=n+"/"+active.length+" alındı";
 }
 function renderBudget(){
  const sec=document.querySelector("#v5realbudget");if(!sec)return;
  const selectedExpenseDate=sec.querySelector("#expenseDate")?.value||new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date());
  const mainLabels={flights:"Uçuşlar · toplam",intercity:"Şehirlerarası ulaşım · diğer / manuel",local:"Yerel ulaşım",food:"Yemek",other:"Diğer"};
  const trainRows=bookedTransportRows();
+  const cancelledPending=Object.keys(CANCELLED_TRAINS).filter(id=>state.reservations[id]?.status==="cancelled").reduce((sum,id)=>sum+num(CANCELLED_TRAINS[id].total),0);
  const trainBreakdown=trainRows.length?trainRows.map(x=>escapeHtml(x.date+" · "+x.name+(x.time?" · "+x.time:""))+" — <b>"+(x.total===null?"Tutar bekleniyor · toplama dahil değil":money(x.total))+"</b>").join("<br>"):"Henüz BOOKED şehirlerarası bilet yok.";
  sec.innerHTML='<div class="head"><div><div class="ey">KARIŞIK GRUP · AYRI HESAP</div><h2>Bütçe</h2></div><span class="pill">otomatik</span></div>'+
  '<section class="v6budgetgroup v6budgetgroup-main">'+
    '<div class="v6budgetgrouphead"><div><div class="ey">🇪🇸 ANA ROTA · 3 KİŞİ</div><h3>İspanya ana bütçesi</h3></div><span class="v6budgettag">Montpellier hariç</span></div>'+
-   '<div class="v6budgethero"><strong>'+money(mainRouteTotal())+'</strong><span>bilinen ödemeler toplamı</span><small>'+money(mainRoutePP())+' / kişi</small></div>'+
+   '<div class="v6budgethero"><strong>'+money(mainRouteTotal())+'</strong><span>aktif rezervasyonlar ve diğer ödemeler</span><small>'+money(mainRoutePP())+' / kişi</small></div>'+
    '<div class="v6budgetcards">'+
      '<div class="v6bcard"><b>'+money(mainRouteStay())+'</b><small>ana rota konaklama</small></div>'+
      '<div class="v6bcard"><b>'+money(bookedActivityTotal())+'</b><small>rezerve müze / biletler</small><div class="v6auto">yalnız BOOKED</div></div>'+
@@ -322,7 +330,8 @@ function renderBudget(){
    '</div>'+
    '<div class="v5warn"><b>✈️ Gidiş uçuşları · 3 kişi:</b><br>Strasbourg → Toulouse: <b>€111</b><br>Toulouse → Málaga: <b>€105</b><br><b id="outboundBudgetLine">Gidiş uçuşları toplamı: '+money(outbound3Flight())+'</b>.</div>'+
    '<div class="v5warn"><b>🚆 Rezerve tren + otobüs · otomatik bütçe:</b><br>'+trainBreakdown+'<br><b>Toplam: '+money(bookedTransportTotal())+'</b>. Bir tren/otobüs BOOKED yapılıp “Toplam ödeme” girildiğinde bu tutar otomatik olarak ana bütçeye eklenir. Tutarı beklenen biletler yukarıda ayrıca işaretlenir ve ödenen toplam girilene kadar hesaba katılmaz.</div>'+
-   '<div class="v5warn"><b>🇪🇸 Ana rota hesabı:</b><br>Konaklama + BOOKED müze/biletler + BOOKED tren/otobüsler + 3 kişilik gidiş uçuşları + şehirlerarası/yerel ulaşım + yemek + diğer harcamalar. <b>Montpellier ve 2 kişilik dönüş uçuşları bu toplama dahil değildir.</b></div>'+
+   '<div class="v5warn"><b>⚠️ İptal edilen OUIGO biletleri:</b><br>29 Ara Córdoba → Sevilla: 45 € · 31 Ara Sevilla → Madrid: 51 € (96 € toplam).<br>İade/değişiklik teyidi bekleyen tutar: <b>'+money(cancelledPending)+'</b>. Bu tutar aktif bilet bütçesine dahil değildir; henüz iade varsayılmaz. Bekleyen tutar dahil bilinen ödeme: <b>'+money(mainRouteTotal()+cancelledPending)+'</b>. Yeni biletler ancak BOOKED durumunda eklenir; ücretsiz değişiklikte eski ödemenin tutarını yeni bilete aktar.</div>'+ 
+ '<div class="v5warn"><b>🇪🇸 Ana rota hesabı:</b><br>Konaklama + BOOKED müze/biletler + BOOKED tren/otobüsler + 3 kişilik gidiş uçuşları + şehirlerarası/yerel ulaşım + yemek + diğer harcamalar. <b>Montpellier ve 2 kişilik dönüş uçuşları bu toplama dahil değildir.</b></div>'+
    '<div class="v5budget v6expense">'+Object.keys(mainLabels).map(k=>'<label><span>'+mainLabels[k]+'</span><input inputmode="decimal" data-exp="'+k+'" value="'+escapeHtml(state.expenses[k])+'" placeholder="€"></label>').join("")+'</div>'+
  '</section>'+
  '<div class="v6budgetseparator"><span>AYRI HESAP</span></div>'+
@@ -365,11 +374,13 @@ function renderBudget(){
 }
 function renderActions(){
  const box=document.querySelector("#v6actions");if(!box)return;
- const required=D.bookings.filter(b=>state.reservations[b[0]].status!=="booked");
+ const required=D.bookings.filter(b=>!isCancelledTrain(b[0])&&state.reservations[b[0]].status!=="booked").sort((a,b)=>Number(b[0].endsWith("-replacement"))-Number(a[0].endsWith("-replacement")));
  const missingStays=D.stays.filter(s=>state.stays[s[0]].status!=="booked").length;
  const ronda=state.reservations["ronda-tour"];
  let html=ronda?.status!=="booked"?'<div class="v6action"><b>24 Aralık · Önerilen Ronda + Setenil</b><span>08:30 ALLinMALAGA · 87 € / 3 kişi · henüz alınmadı.</span><button type="button" class="v6action-link" id="rondaTourAction">Tur seçeneklerini aç</button></div>':'<div class="v6action v6done"><b>✓ Ronda turu alındı</b><span>24 Aralık · '+escapeHtml(ronda.time||"08:30")+'</span></div>';
- const other=required.filter(b=>b[0]!=="ronda-tour");
+ const unresolved=Object.keys(CANCELLED_TRAINS).filter(id=>state.reservations[id]?.status==="cancelled");
+  if(unresolved.length)html='<div class="v6action"><b>⚠️ OUIGO · iki tren iptal edildi</b><span>15 Aralık bildirimi · iade veya ücretsiz değişiklik işlemini tamamla.</span><a class="v6action-link" target="_blank" rel="noopener" href="https://ventas.ouigo.com/es-ES/after-sale/connection">OUIGO rezervasyon yönetimi ↗</a></div>'+html;
+  const other=required.filter(b=>b[0]!=="ronda-tour");
  other.slice(0,3).forEach(b=>{const st=STATUS[state.reservations[b[0]].status]||STATUS.required;html+='<div class="v6action"><b>'+escapeHtml(b[1])+'</b><span>'+escapeHtml(b[2])+' · '+st[0]+'</span><button type="button" class="v6action-link" data-open-book="'+escapeHtml(b[0])+'">Rezervasyona git</button></div>'});
  if(missingStays)html+='<div class="v6action"><b>'+missingStays+' konaklama bekliyor</b><button type="button" class="v6action-link" data-jump="stays">Konaklamayı aç</button></div>';
  if(!required.length&&!missingStays)html+='<div class="v6action v6done"><b>✓ Ana rezervasyonlar tamam</b><span>Tatil saatlerini tekrar doğrula.</span></div>';
@@ -387,7 +398,7 @@ renderStays();renderBookings();renderBudget();renderActions();setEdit(false);
 
 
 // Backup all canonical user data, including daily checkmarks and legacy meal history.
-const migrations=["endulusAlcazarBooked20261230V1","endulusMplCampanileBookedV1","endulusMplCampanileBookedV2","endulusCordoba2Madrid1V1","endulusFinalBookedStaysV1","endulusAlhambraBooked1400V1","endulusOuigoMadridBookedV1","endulusAutoTrainBudgetV1","endulusCordobaSevillaBookedV1","endulusAlsaBookedV1","endulusAlsaPaidV1","endulusFlightBudgetV2"];
+const migrations=["endulusAlcazarBooked20261230V1","endulusMplCampanileBookedV1","endulusMplCampanileBookedV2","endulusCordoba2Madrid1V1","endulusFinalBookedStaysV1","endulusAlhambraBooked1400V1","endulusOuigoMadridBookedV1","endulusAutoTrainBudgetV1","endulusCordobaSevillaBookedV1","endulusAlsaBookedV1","endulusAlsaPaidV1","endulusFlightBudgetV2","endulusOuigoCancelled20261215V1"];
 function validProgress(value){const out={};if(!plain(value))return out;for(const day of D.days){const v=value[day[0]];if(plain(v))out[day[0]]=Object.fromEntries(day[4].filter(item=>typeof v[item[7].id]==="boolean").map(item=>[item[7].id,v[item[7].id]]))}return out}
 const ex=document.getElementById("v5export");if(ex)ex.onclick=()=>{save();const data={...state,travelDone,legacyMeals:readJSON("endulusMealsV1",[])};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="endulus-roadbook-v6-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)};
 const im=document.getElementById("v5import");if(im)im.onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const d=JSON.parse(await file.text());if(!plain(d)||Number(d.version)<6||!plain(d.stays)||!plain(d.reservations)||!plain(d.expenses))throw Error("invalid");if(!confirm("Bu yedek cihazdaki mevcut rezervasyon, konaklama, bütçe, not ve varsa gün ilerlemesini değiştirecek. Devam edilsin mi?"))return;
@@ -439,13 +450,13 @@ const DAY_TRANSFERS=()=>({
   ["Alcázar → C3A","Alcázar de los Reyes Cristianos Córdoba","Centro de Creación Contemporánea de Andalucía Córdoba","walking",["Puente Romano Córdoba"]]
  ],
  8:[
-  ["Córdoba konaklama → istasyon",stayMap("Córdoba"),"Estación Córdoba Julio Anguita","walking"],
-  ["Santa Justa → Sevilla Airbnb","Sevilla Santa Justa",stayMap("Sevilla"),"walking"],
+  ["Córdoba → tren istasyonu (alternatif kesinleşirse)",stayMap("Córdoba"),"Estación Córdoba Julio Anguita","walking"],
+  ["Santa Justa → Sevilla Airbnb (tren seçilirse)","Sevilla Santa Justa",stayMap("Sevilla"),"walking"],
   ["Airbnb → Triana → Torre del Oro",stayMap("Sevilla"),"Torre del Oro Sevilla","walking",["Mercado de Triana Sevilla","Puente de Isabel II Sevilla","Plaza de Toros de la Maestranza Sevilla"]]
  ],
  10:[
-  ["Sevilla Airbnb → Santa Justa",stayMap("Sevilla"),"Sevilla Santa Justa","driving"],
-  ["Atocha → Madrid konaklama","Madrid Puerta de Atocha",stayMap("Madrid"),"transit"]
+  ["Sevilla Airbnb → Santa Justa (tren seçilirse)",stayMap("Sevilla"),"Sevilla Santa Justa","driving"],
+  ["Atocha → Madrid konaklama (varış istasyonu teyit edilirse)","Madrid Puerta de Atocha",stayMap("Madrid"),"transit"]
  ],
  11:[
   ["Madrid konaklama → Barajas",stayMap("Madrid"),"Aeropuerto Adolfo Suárez Madrid-Barajas","transit"],
