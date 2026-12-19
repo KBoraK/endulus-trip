@@ -1,4 +1,4 @@
-const BUILD="6.2.73",CACHE="endulus-"+BUILD;
+const BUILD="6.2.74",CACHE="endulus-"+BUILD;
 const root=new URL(self.registration.scope);
 const absolute=path=>new URL(path,root).href;
 const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg","./app-v6.js?v="+BUILD,"./roadbook.css?v="+BUILD,"./refresh.html"];
