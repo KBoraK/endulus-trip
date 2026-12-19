@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.73";
+window.ENDULUS_APP_BUILD="6.2.74";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -426,7 +426,7 @@ const DAY_WALKS={
  7:["Córdoba","Mezquita → Judería","Calle Judíos Córdoba",["Mezquita-Catedral Córdoba","Puente Romano Córdoba"]],
  8:["Sevilla","Plaza de España → María Luisa","Parque de María Luisa Sevilla",["Plaza de España Sevilla"]],
  9:["Sevilla","Alcázar → Santa Cruz → Las Setas","Setas de Sevilla",["Puerta del León Sevilla","Puerta del Lagarto Catedral Sevilla","Jardines de Murillo Sevilla"]],
- 10:["Madrid","Prado → Plaza Mayor","Plaza Mayor Madrid",["Museo del Prado Madrid","Plaza de Santa Ana Madrid","Puerta del Sol Madrid"]],
+ 10:["Madrid","Thyssen → Plaza Mayor","Plaza Mayor Madrid",["Museo Nacional Thyssen-Bornemisza Madrid","Plaza de Santa Ana Madrid","Puerta del Sol Madrid"]],
  11:["Madrid","Callao → La Latina","Plaza de la Cebada Madrid",["Plaza del Callao Madrid","Plaza de Oriente Madrid"]],
  12:["Montpellier","Comédie → Fabre → Peyrou","Promenade du Peyrou Montpellier",["Place de la Comédie Montpellier","Musée Fabre Montpellier","Cathédrale Saint-Pierre Montpellier"]],
  13:["Montpellier","Comédie (vakit varsa)","Place de la Comédie Montpellier"]
@@ -533,7 +533,7 @@ function itemDetails(day,item){
 
 function renderDayItem(day,item,done,isTravel){
  const [time,fullName,rawBrief,tag,price,,link,options]=item;
- const id=({3:{"ronda-setenil-792550":"ronda-tour"},7:{0:"mezquita"},9:{1:"cathedral",5:"setas"},10:{4:"prado"}}[day]||{})[options.id];
+ const id=({3:{"ronda-setenil-792550":"ronda-tour"},7:{0:"mezquita"},9:{1:"cathedral",5:"setas"},10:{thyssen:"thyssen"}}[day]||{})[options.id];
  const booked=id&&state.reservations[id]?.status==="booked";
  const brief=booked?(state.reservations[id]?.time?"Bilet alındı · "+state.reservations[id].time:"Bilet alındı.") : rawBrief;
  const name=fullName.replace(/ · BOOKED$/,"");
