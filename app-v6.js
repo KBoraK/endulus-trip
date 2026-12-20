@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.77";
+window.ENDULUS_APP_BUILD="6.2.78";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -85,7 +85,8 @@ const alsaDefaults={
  "bus-granada-cordoba":{status:"booked",time:"08:30–11:15",total:"54.99",verified:"2026-10-29"}
 };
 Object.assign(reservationDefaults,alsaDefaults);
-if(reservationDefaults["ronda-tour"])reservationDefaults["ronda-tour"].time="08:30 hedef";
+const RONDA_BOOKED={status:"booked",time:"08:30",total:"87",verified:"2026-12-20"};
+Object.assign(reservationDefaults,{"ronda-tour":RONDA_BOOKED});
 if(reservationDefaults.mezquita)reservationDefaults.mezquita.time="10:00 hedef";
 const TRAVEL_KEY="endulusTravelV61";
 const readJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch(error){return fallback}};
@@ -105,6 +106,7 @@ function normalise(raw){
   if(Object.hasOwn(STATUS,v.status))result.reservations[id].status=v.status;
    if(isCancelledTrain(id))result.reservations[id]={...CANCELLED_TRAINS[id],status:id==="train"?"exchanged":v.status==="refunded"?"refunded":"cancelled"};
    if(id==="train-madrid-replacement"&&(!v.verified||v.verified<"2026-12-17"))result.reservations[id]={...MADRID_NEW};
+   if(id==="ronda-tour"&&(!v.verified||v.verified<"2026-12-20"))result.reservations[id]={...RONDA_BOOKED};
  }
  for(const k of Object.keys(result.expenses)){const v=raw?.expenses?.[k];if(typeof v==="string"||typeof v==="number")result.expenses[k]=String(v)}
  if(plain(raw?.notes))for(let i=1;i<=13;i++)if(typeof raw.notes[i]==="string")result.notes[i]=raw.notes[i];
@@ -120,6 +122,10 @@ function load(){
  return state;
 }
 let state=load(),edit=false;
+if(localStorage.getItem("endulusRondaBooked20261220V1")!=="1"){
+ state.reservations["ronda-tour"]={...RONDA_BOOKED};
+ localStorage.setItem("endulusRondaBooked20261220V1","1");localStorage.setItem(KEY,JSON.stringify(state));
+}
 // Apply newly confirmed Alcázar booking once, also for visitors with older saved state.
 if(localStorage.getItem("endulusAlcazarBooked20261230V1")!=="1"){
  if(state.reservations?.alcazar) Object.assign(state.reservations.alcazar,{status:"booked",time:"10:00",total:"46.50",verified:"2026-11-09"});
@@ -383,7 +389,7 @@ function renderActions(){
  const required=D.bookings.filter(b=>!isCancelledTrain(b[0])&&state.reservations[b[0]].status!=="booked").sort((a,b)=>Number(b[0].endsWith("-replacement"))-Number(a[0].endsWith("-replacement")));
  const missingStays=D.stays.filter(s=>state.stays[s[0]].status!=="booked").length;
  const ronda=state.reservations["ronda-tour"];
- let html=ronda?.status!=="booked"?'<div class="v6action"><b>24 Aralık · Önerilen Ronda + Setenil</b><span>08:30 ALLinMALAGA · 87 € / 3 kişi · henüz alınmadı.</span><button type="button" class="v6action-link" id="rondaTourAction">Tur seçeneklerini aç</button></div>':'<div class="v6action v6done"><b>✓ Ronda turu alındı</b><span>24 Aralık · '+escapeHtml(ronda.time||"08:30")+'</span></div>';
+ let html=ronda?.status!=="booked"?'<div class="v6action"><b>24 Aralık · Önerilen Ronda + Setenil</b><span>08:30 ALLinMALAGA · 87 € / 3 kişi · henüz alınmadı.</span><button type="button" class="v6action-link" id="rondaTourAction">Tur seçeneklerini aç</button></div>':'<div class="v6action v6done"><b>✓ Ronda turu alındı</b><span>24 Aralık · '+escapeHtml(ronda.time||"08:30")+' · 87 € / 3 kişi</span></div>';
  const unresolved=Object.keys(CANCELLED_TRAINS).filter(id=>state.reservations[id]?.status==="cancelled");
   if(unresolved.length)html='<div class="v6action"><b>⚠️ OUIGO · Córdoba → Sevilla iptal</b><span>29 Aralık bileti için iade veya değişiklik işlemini tamamla. Madrid yeni bileti alındı.</span><a class="v6action-link" target="_blank" rel="noopener" href="https://ventas.ouigo.com/es-ES/after-sale/connection">OUIGO rezervasyon yönetimi ↗</a></div>'+html;
   const other=required.filter(b=>b[0]!=="ronda-tour");
@@ -404,7 +410,7 @@ renderStays();renderBookings();renderBudget();renderActions();setEdit(false);
 
 
 // Backup all canonical user data, including daily checkmarks and legacy meal history.
-const migrations=["endulusAlcazarBooked20261230V1","endulusMplCampanileBookedV1","endulusMplCampanileBookedV2","endulusCordoba2Madrid1V1","endulusFinalBookedStaysV1","endulusAlhambraBooked1400V1","endulusOuigoMadridBookedV1","endulusAutoTrainBudgetV1","endulusCordobaSevillaBookedV1","endulusAlsaBookedV1","endulusAlsaPaidV1","endulusFlightBudgetV2","endulusOuigoCancelled20261215V1","endulusOuigoMadridExchange20261217V1"];
+const migrations=["endulusAlcazarBooked20261230V1","endulusMplCampanileBookedV1","endulusMplCampanileBookedV2","endulusCordoba2Madrid1V1","endulusFinalBookedStaysV1","endulusAlhambraBooked1400V1","endulusOuigoMadridBookedV1","endulusAutoTrainBudgetV1","endulusCordobaSevillaBookedV1","endulusAlsaBookedV1","endulusAlsaPaidV1","endulusFlightBudgetV2","endulusOuigoCancelled20261215V1","endulusOuigoMadridExchange20261217V1","endulusRondaBooked20261220V1"];
 function validProgress(value){const out={};if(!plain(value))return out;for(const day of D.days){const v=value[day[0]];if(plain(v))out[day[0]]=Object.fromEntries(day[4].filter(item=>typeof v[item[7].id]==="boolean").map(item=>[item[7].id,v[item[7].id]]))}return out}
 const ex=document.getElementById("v5export");if(ex)ex.onclick=()=>{save();const data={...state,travelDone,legacyMeals:readJSON("endulusMealsV1",[])};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="endulus-roadbook-v6-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)};
 const im=document.getElementById("v5import");if(im)im.onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const d=JSON.parse(await file.text());if(!plain(d)||Number(d.version)<6||!plain(d.stays)||!plain(d.reservations)||!plain(d.expenses))throw Error("invalid");if(!confirm("Bu yedek cihazdaki mevcut rezervasyon, konaklama, bütçe, not ve varsa gün ilerlemesini değiştirecek. Devam edilsin mi?"))return;
