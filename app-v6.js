@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.75";
+window.ENDULUS_APP_BUILD="6.2.76";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -420,7 +420,7 @@ const DAY_HOTELS=[
 ];
 const DAY_WALKS={
  2:["Málaga","Alcazaba → Picasso → liman","Muelle Uno Málaga",["Alcazaba Málaga","Museo Picasso Málaga","Catedral de Málaga"]],
- 4:["Granada","Darro → San Nicolás","Mirador de San Nicolás Granada",["Carrera del Darro Granada","Paseo de los Tristes Granada"]],
+ 4:["Granada","Darro → Ulu Camii → San Nicolás","Mirador de San Nicolás Granada",["Carrera del Darro Granada","Paseo de los Tristes Granada","Mezquita Mayor de Granada"]],
  5:["Granada","Alhambra girişi","Alhambra Generalife ticket office Granada",["Plaza Nueva Granada"]],
  6:["Córdoba","Judería → Roma Köprüsü","Puente Romano Córdoba",["Puerta de Almodóvar Córdoba","Calle Judíos Córdoba"]],
  7:["Córdoba","Mezquita → Judería","Calle Judíos Córdoba",["Mezquita-Catedral Córdoba","Puente Romano Córdoba"]],
