@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.82";
+window.ENDULUS_APP_BUILD="6.2.83";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -612,7 +612,7 @@ function renderPlan(){
   '</h3><div class="date">'+escapeHtml(day[1])+' · '+escapeHtml(day[3])+'</div></div></div><b aria-hidden="true">⌄</b></summary>'+
   '<div class="timeline"><button type="button" class="action primary open-day" data-open-day="'+i+'">Bu günü aç</button>'+weatherSlot(i)+dayLodging(day[0])+dayRoutes(day[0])+renderAgenda(day)+'</div></details>').join("");
  const expand=document.querySelector("#expand");
- function syncExpand(){const visible=[...days.querySelectorAll(".day:not([hidden])")];expand.textContent=visible.length&&visible.every(d=>d.open)?"Tümünü kapat":"Tümünü aç"}
+ function syncExpand(){const visible=[...days.querySelectorAll(".day:not([hidden])")];expand.textContent=visible.length&&visible.every(d=>d.open)?"Tümünü kapat":"Tümünü aç";updateTripWeather()}
  days.ontoggle=syncExpand;days.removeEventListener("toggle",days._syncExpand,true);days._syncExpand=syncExpand;days.addEventListener("toggle",syncExpand,true);
  expand.onclick=()=>{
   const visible=[...days.querySelectorAll(".day:not([hidden])")];
@@ -651,7 +651,7 @@ const previousDay=document.getElementById("v61prev");
 const nextDay=document.getElementById("v61next");
 const tripDate=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date());
 const today=tripDate();
-// Weather uses the itinerary, not device geolocation. Only today's plan may display it.
+// Weather uses the itinerary, not device geolocation. Fetch the selected day's forecast.
 const WEATHER_CITIES={
  "Toulouse":[43.6047,1.4442],"Málaga":[36.7213,-4.4214],"Ronda":[36.7462,-5.1612],
  "Setenil":[36.8637,-5.1818],"Granada":[37.1773,-3.5986],"Córdoba":[37.8882,-4.7794],
@@ -665,8 +665,8 @@ function weatherCities(index){
 }
 function weatherSlot(index){return '<div class="trip-weather" data-weather-day="'+index+'" hidden aria-live="polite"></div>'}
 function weatherCondition(code){
- if(code===0)return ["☀️","Açık"];
- if(code===1||code===2)return ["🌤️","Parçalı bulutlu"];
+ if(code===0||code===1)return ["☀️","Güneşli"];
+ if(code===2)return ["🌤️","Parçalı bulutlu"];
  if(code===3)return ["☁️","Bulutlu"];
  if(code===45||code===48)return ["🌫️","Sisli"];
  if(code>=51&&code<=57)return ["🌦️","Çisenti"];
@@ -679,42 +679,65 @@ const weatherCache=new Map();
 const weatherTTL=15*60*1000;
 const weatherNumber=value=>typeof value==="number"&&Number.isFinite(value)?Math.round(value):null;
 async function getTripWeather(city,date){
- const key=date+"|"+city,previous=weatherCache.get(key);
- if(previous&&Date.now()-previous.at<previous.ttl)return previous.promise;
- const entry={at:Date.now(),ttl:weatherTTL};
- entry.promise=(async()=>{
-  try{
-   const [latitude,longitude]=WEATHER_CITIES[city];
-   const params=new URLSearchParams({latitude,longitude,current:"temperature_2m,weather_code",daily:"temperature_2m_max,temperature_2m_min,precipitation_probability_max",timezone:"auto",forecast_days:"1"});
-   const response=await fetch("https://api.open-meteo.com/v1/forecast?"+params,{signal:AbortSignal.timeout(10000),cache:"no-store"});
-   if(!response.ok)throw Error("weather unavailable");
-   const {current,daily}=await response.json();
-   if(current?.time?.slice(0,10)!==date||daily?.time?.[0]!==date||weatherNumber(current.temperature_2m)===null)throw Error("weather date mismatch");
-   return {temp:weatherNumber(current.temperature_2m),code:current.weather_code,min:weatherNumber(daily.temperature_2m_min?.[0]),max:weatherNumber(daily.temperature_2m_max?.[0]),rain:weatherNumber(daily.precipitation_probability_max?.[0]),time:current.time.slice(11,16)};
-  }catch(error){entry.at=Date.now();entry.ttl=2*60*1000;return null}
- })();
- weatherCache.set(key,entry);return entry.promise;
+ const key=tripDate()+"|"+city,previous=weatherCache.get(key);
+ let entry=previous;
+ if(!entry||Date.now()-entry.at>=entry.ttl){
+  entry={at:Date.now(),ttl:weatherTTL};
+  entry.promise=(async()=>{
+   try{
+    const [latitude,longitude]=WEATHER_CITIES[city];
+    const params=new URLSearchParams({latitude,longitude,current:"temperature_2m,weather_code",daily:"weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",timezone:"auto",forecast_days:"16"});
+    const response=await fetch("https://api.open-meteo.com/v1/forecast?"+params,{signal:AbortSignal.timeout(10000),cache:"no-store"});
+    if(!response.ok)throw Error("weather unavailable");
+    const result=await response.json();
+    if(!Array.isArray(result.daily?.time))throw Error("weather data missing");
+    return result;
+   }catch(error){entry.at=Date.now();entry.ttl=2*60*1000;return null}
+  })();
+  weatherCache.set(key,entry);
+ }
+ const result=await entry.promise;
+ if(!result)return {unavailable:true};
+ const {daily,current}=result,i=daily.time.indexOf(date);
+ if(i<0)return {outside:true};
+ const min=weatherNumber(daily.temperature_2m_min?.[i]),max=weatherNumber(daily.temperature_2m_max?.[i]);
+ if(min===null&&max===null)return {unavailable:true};
+ const live=date===tripDate()&&current?.time?.slice(0,10)===date&&weatherNumber(current.temperature_2m)!==null;
+ return {temp:live?weatherNumber(current.temperature_2m):null,code:daily.weather_code?.[i],currentCode:live?current.weather_code:null,min,max,rain:weatherNumber(daily.precipitation_probability_max?.[i]),time:live?current.time.slice(11,16):null};
 }
 let weatherPaint=0;
 async function updateTripWeather(){
- const paint=++weatherPaint,date=tripDate(),index=TRIP_DATES.indexOf(date);
+ const paint=++weatherPaint,now=tripDate();
  const slots=[...document.querySelectorAll("[data-weather-day]")];
- const active=slots.filter(slot=>index>=0&&Number(slot.dataset.weatherDay)===index);
+ const active=slots.filter(slot=>{
+  const date=TRIP_DATES[Number(slot.dataset.weatherDay)];
+  if(!date||date<now)return false;
+  if(currentView==="v61travel")return Boolean(slot.closest("#v61travel"));
+  if(currentView==="plan"){const card=slot.closest("details.day");return Boolean(card?.open&&!card.hidden)}
+  return false;
+ });
  slots.filter(slot=>!active.includes(slot)).forEach(slot=>{slot.hidden=true;slot.innerHTML=""});
- if(!active.length)return;
- const cities=weatherCities(index);if(!cities.length)return;
- active.forEach(slot=>{slot.hidden=false;if(!slot.innerHTML)slot.textContent="Hava durumu yükleniyor…"});
- const values=await Promise.all(cities.map(city=>getTripWeather(city,date)));
- if(paint!==weatherPaint||date!==tripDate())return;
- const rows=cities.map((city,i)=>{
-  const w=values[i];
-  if(!w)return '<div class="trip-weather-row"><b>'+escapeHtml(city)+'</b><span>Şu an hava durumu alınamadı.</span></div>';
-  const [icon,description]=weatherCondition(w.code);
-  const stats=[w.min!==null&&w.max!==null?'Min '+w.min+'° / Maks '+w.max+'°':"",w.rain!==null?'Yağış ihtimali %'+w.rain:""].filter(Boolean).join(" · ");
-  return '<div class="trip-weather-row"><div><b>'+escapeHtml(city)+'</b><span>'+icon+' '+description+'</span></div><div class="trip-weather-reading"><strong>'+w.temp+'°C</strong><small>'+escapeHtml(stats)+'</small></div><small class="trip-weather-time">Veri saati '+escapeHtml(w.time)+'</small></div>';
- }).join("");
- const html='<div class="trip-weather-label">Bugünün hava durumu <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>'+rows;
- active.forEach(slot=>{if(slot.isConnected)slot.innerHTML=html});
+ await Promise.all(active.map(async slot=>{
+  const index=Number(slot.dataset.weatherDay),date=TRIP_DATES[index],cities=weatherCities(index);
+  if(!cities.length)return;
+  slot.hidden=false;if(!slot.innerHTML)slot.textContent="Hava tahmini yükleniyor…";
+  const values=await Promise.all(cities.map(city=>getTripWeather(city,date)));
+  if(paint!==weatherPaint||now!==tripDate()||!slot.isConnected)return;
+  const rows=cities.map((city,i)=>{
+   const w=values[i];
+   if(w.outside)return '<div class="trip-weather-row"><b>'+escapeHtml(city)+'</b><span>Bu tarih için tahmin henüz yok.</span></div>';
+   if(w.unavailable)return '<div class="trip-weather-row"><b>'+escapeHtml(city)+'</b><span>Şu an hava durumu alınamadı.</span></div>';
+   const [icon,description]=weatherCondition(w.code);
+   const range=w.min!==null&&w.max!==null?w.min+'° / '+w.max+'°C':(w.max??w.min)+'°C';
+   const rain=w.rain!==null?'Yağış ihtimali %'+w.rain:"";
+   const live=w.temp!==null?'<small class="trip-weather-time">Şu an '+w.temp+'°C · '+escapeHtml(weatherCondition(w.currentCode).join(" "))+' · '+escapeHtml(w.time)+'</small>':"";
+   return '<div class="trip-weather-row"><div><b>'+escapeHtml(city)+'</b><span>'+icon+' '+description+'</span></div><div class="trip-weather-reading"><strong>'+range+'</strong><small>'+escapeHtml(rain)+'</small></div>'+live+'</div>';
+  }).join("");
+  const distant=(Date.parse(date)-Date.parse(now))/86400000>=7;
+  const note=distant?'<small class="trip-weather-time">Uzun vadeli tahmin · değişebilir.</small>':"";
+  const html='<div class="trip-weather-label">'+(date===now?"Bugünün hava durumu":"Günün hava tahmini")+' <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>'+rows+note;
+  if(slot.innerHTML!==html)slot.innerHTML=html;
+ }));
 }
 
 const todayIndex=TRIP_DATES.indexOf(today);
@@ -790,6 +813,7 @@ function navigate(view,opts={}){
  if(!Object.hasOwn(hashes,view))view="v5home";
  closeMore();if(opts.day!==undefined)selectDay(opts.day,false);
  currentView=view;document.body.dataset.view=view;
+ updateTripWeather();
  document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id===view));
  document.querySelectorAll(".tabs [data-v]").forEach(b=>{const is=b.dataset.v===view;b.classList.toggle("on",is);if(is)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  moreButton.classList.toggle("on",!document.querySelector('.tabs [data-primary][data-v="'+view+'"]'));

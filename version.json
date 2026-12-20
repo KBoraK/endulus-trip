@@ -1,5 +1,5 @@
 {
-  "build": "6.2.82",
+  "build": "6.2.83",
   "updated": "2026-12-20",
-  "note": "Live weather for the current itinerary day only."
+  "note": "Show each upcoming itinerary day's forecast and live conditions on the current day."
 }
