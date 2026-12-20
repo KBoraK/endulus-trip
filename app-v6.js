@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.79";
+window.ENDULUS_APP_BUILD="6.2.80";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -88,7 +88,8 @@ const alsaDefaults={
 Object.assign(reservationDefaults,alsaDefaults);
 const RONDA_BOOKED={status:"booked",time:"08:30",total:"87",verified:"2026-12-20"};
 Object.assign(reservationDefaults,{"ronda-tour":RONDA_BOOKED});
-if(reservationDefaults.mezquita)reservationDefaults.mezquita.time="10:00 hedef";
+const MEZQUITA_BOOKED={status:"booked",time:"10:00",total:"45",verified:"2026-12-20"};
+Object.assign(reservationDefaults,{mezquita:MEZQUITA_BOOKED});
 const TRAVEL_KEY="endulusTravelV61";
 const readJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch(error){return fallback}};
 const plain=value=>value&&typeof value==="object"&&!Array.isArray(value);
@@ -108,6 +109,7 @@ function normalise(raw){
    if(isCancelledTrain(id))result.reservations[id]={...CANCELLED_TRAINS[id],status:id==="train"?"exchanged":v.status==="refunded"?"refunded":"cancelled"};
    if(id==="train-cordoba-sevilla-replacement"&&(!v.verified||v.verified<"2026-12-20"))result.reservations[id]={...CORDOBA_NEW};
    if(id==="train-madrid-replacement"&&(!v.verified||v.verified<"2026-12-17"))result.reservations[id]={...MADRID_NEW};
+   if(id==="mezquita"&&(!v.verified||v.verified<"2026-12-20"||v.status!=="booked"))result.reservations[id]={...MEZQUITA_BOOKED};
    if(id==="ronda-tour"&&(!v.verified||v.verified<"2026-12-20"))result.reservations[id]={...RONDA_BOOKED};
  }
  for(const k of Object.keys(result.expenses)){const v=raw?.expenses?.[k];if(typeof v==="string"||typeof v==="number")result.expenses[k]=String(v)}
@@ -194,6 +196,10 @@ if(localStorage.getItem("endulusOuigoCancelled20261215V1")!=="1"){
   state.reservations["train-cordoba-sevilla-replacement"]={...CORDOBA_NEW};
   state.reservations["train-cordoba-sevilla"]={...CANCELLED_TRAINS["train-cordoba-sevilla"],status:state.reservations["train-cordoba-sevilla"]?.status==="refunded"?"refunded":"cancelled"};
   localStorage.setItem("endulusRenfeCordobaBooked20261220V1","1");localStorage.setItem(KEY,JSON.stringify(state));
+ }
+ if(localStorage.getItem("endulusMezquitaBooked20261220V1")!=="1"){
+  state.reservations.mezquita={...MEZQUITA_BOOKED};
+  localStorage.setItem("endulusMezquitaBooked20261220V1","1");localStorage.setItem(KEY,JSON.stringify(state));
  }
  let storageWarning=false;
 const save=()=>{
@@ -417,7 +423,7 @@ renderStays();renderBookings();renderBudget();renderActions();setEdit(false);
 
 
 // Backup all canonical user data, including daily checkmarks and legacy meal history.
-const migrations=["endulusAlcazarBooked20261230V1","endulusMplCampanileBookedV1","endulusMplCampanileBookedV2","endulusCordoba2Madrid1V1","endulusFinalBookedStaysV1","endulusAlhambraBooked1400V1","endulusOuigoMadridBookedV1","endulusAutoTrainBudgetV1","endulusCordobaSevillaBookedV1","endulusAlsaBookedV1","endulusAlsaPaidV1","endulusFlightBudgetV2","endulusOuigoCancelled20261215V1","endulusOuigoMadridExchange20261217V1","endulusRondaBooked20261220V1","endulusRenfeCordobaBooked20261220V1"];
+const migrations=["endulusAlcazarBooked20261230V1","endulusMplCampanileBookedV1","endulusMplCampanileBookedV2","endulusCordoba2Madrid1V1","endulusFinalBookedStaysV1","endulusAlhambraBooked1400V1","endulusOuigoMadridBookedV1","endulusAutoTrainBudgetV1","endulusCordobaSevillaBookedV1","endulusAlsaBookedV1","endulusAlsaPaidV1","endulusFlightBudgetV2","endulusOuigoCancelled20261215V1","endulusOuigoMadridExchange20261217V1","endulusRondaBooked20261220V1","endulusRenfeCordobaBooked20261220V1","endulusMezquitaBooked20261220V1"];
 function validProgress(value){const out={};if(!plain(value))return out;for(const day of D.days){const v=value[day[0]];if(plain(v))out[day[0]]=Object.fromEntries(day[4].filter(item=>typeof v[item[7].id]==="boolean").map(item=>[item[7].id,v[item[7].id]]))}return out}
 const ex=document.getElementById("v5export");if(ex)ex.onclick=()=>{save();const data={...state,travelDone,legacyMeals:readJSON("endulusMealsV1",[])};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="endulus-roadbook-v6-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)};
 const im=document.getElementById("v5import");if(im)im.onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const d=JSON.parse(await file.text());if(!plain(d)||Number(d.version)<6||!plain(d.stays)||!plain(d.reservations)||!plain(d.expenses))throw Error("invalid");if(!confirm("Bu yedek cihazdaki mevcut rezervasyon, konaklama, bütçe, not ve varsa gün ilerlemesini değiştirecek. Devam edilsin mi?"))return;
