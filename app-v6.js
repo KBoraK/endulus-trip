@@ -1,11 +1,11 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.80";
+window.ENDULUS_APP_BUILD="6.2.81";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
 const CANCELLED_TRAINS={"train-cordoba-sevilla":{status:"cancelled",time:"",total:"45",verified:"2026-12-20"},"train":{status:"exchanged",time:"",total:"",verified:"2026-12-17"}};
-const CORDOBA_NEW={status:"booked",time:"08:14–09:48",total:"45",verified:"2026-12-20"};
+const CORDOBA_NEW={status:"booked",time:"08:14–09:48",total:"45.32",verified:"2026-12-20"};
 const MADRID_NEW={status:"booked",time:"10:02–12:41",total:"51",verified:"2026-12-17"};
 const isCancelledTrain=id=>Object.hasOwn(CANCELLED_TRAINS,id);
 const STATUS={
@@ -108,6 +108,7 @@ function normalise(raw){
   if(Object.hasOwn(STATUS,v.status))result.reservations[id].status=v.status;
    if(isCancelledTrain(id))result.reservations[id]={...CANCELLED_TRAINS[id],status:id==="train"?"exchanged":v.status==="refunded"?"refunded":"cancelled"};
    if(id==="train-cordoba-sevilla-replacement"&&(!v.verified||v.verified<"2026-12-20"))result.reservations[id]={...CORDOBA_NEW};
+   if(id==="train-cordoba-sevilla-replacement"&&v.verified==="2026-12-20"&&v.status==="booked"&&v.time==="08:14–09:48"&&Number(v.total)===45)result.reservations[id].total="45.32";
    if(id==="train-madrid-replacement"&&(!v.verified||v.verified<"2026-12-17"))result.reservations[id]={...MADRID_NEW};
    if(id==="mezquita"&&(!v.verified||v.verified<"2026-12-20"||v.status!=="booked"))result.reservations[id]={...MEZQUITA_BOOKED};
    if(id==="ronda-tour"&&(!v.verified||v.verified<"2026-12-20"))result.reservations[id]={...RONDA_BOOKED};
@@ -404,7 +405,7 @@ function renderActions(){
  const ronda=state.reservations["ronda-tour"];
  let html=ronda?.status!=="booked"?'<div class="v6action"><b>24 Aralık · Önerilen Ronda + Setenil</b><span>08:30 ALLinMALAGA · 87 € / 3 kişi · henüz alınmadı.</span><button type="button" class="v6action-link" id="rondaTourAction">Tur seçeneklerini aç</button></div>':'<div class="v6action v6done"><b>✓ Ronda turu alındı</b><span>24 Aralık · '+escapeHtml(ronda.time||"08:30")+' · 87 € / 3 kişi</span></div>';
  const unresolved=Object.keys(CANCELLED_TRAINS).filter(id=>state.reservations[id]?.status==="cancelled");
-  if(unresolved.length)html='<div class="v6action"><b>OUIGO · 45 € iade takibi</b><span>İade talebi gönderildi; para henüz gelmedi. Yeni Renfe bileti 08:14–09:48, 45 € olarak alındı.</span><a class="v6action-link" target="_blank" rel="noopener" href="https://ventas.ouigo.com/es-ES/after-sale/connection">OUIGO rezervasyon yönetimi ↗</a></div>'+html;
+  if(unresolved.length)html='<div class="v6action"><b>OUIGO · 45 € iade takibi</b><span>İade talebi gönderildi; para henüz gelmedi. Yeni Renfe Regional 13020 bileti 08:14–09:48, 45,32 € olarak alındı.</span><a class="v6action-link" target="_blank" rel="noopener" href="https://ventas.ouigo.com/es-ES/after-sale/connection">OUIGO rezervasyon yönetimi ↗</a></div>'+html;
   const other=required.filter(b=>b[0]!=="ronda-tour");
  other.slice(0,3).forEach(b=>{const st=STATUS[state.reservations[b[0]].status]||STATUS.required;html+='<div class="v6action"><b>'+escapeHtml(b[1])+'</b><span>'+escapeHtml(b[2])+' · '+st[0]+'</span><button type="button" class="v6action-link" data-open-book="'+escapeHtml(b[0])+'">Rezervasyona git</button></div>'});
  if(missingStays)html+='<div class="v6action"><b>'+missingStays+' konaklama bekliyor</b><button type="button" class="v6action-link" data-jump="stays">Konaklamayı aç</button></div>';
