@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.81";
+window.ENDULUS_APP_BUILD="6.2.82";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -610,7 +610,7 @@ function renderPlan(){
  days.innerHTML=D.days.map((day,i)=>'<details class="day" data-city="'+escapeHtml(day[2])+'"'+(i===0?" open":"")+
   '><summary><div class="dt"><div class="num">'+day[0]+'</div><div><h3>'+escapeHtml(day[2])+
   '</h3><div class="date">'+escapeHtml(day[1])+' · '+escapeHtml(day[3])+'</div></div></div><b aria-hidden="true">⌄</b></summary>'+
-  '<div class="timeline"><button type="button" class="action primary open-day" data-open-day="'+i+'">Bu günü aç</button>'+dayLodging(day[0])+dayRoutes(day[0])+renderAgenda(day)+'</div></details>').join("");
+  '<div class="timeline"><button type="button" class="action primary open-day" data-open-day="'+i+'">Bu günü aç</button>'+weatherSlot(i)+dayLodging(day[0])+dayRoutes(day[0])+renderAgenda(day)+'</div></details>').join("");
  const expand=document.querySelector("#expand");
  function syncExpand(){const visible=[...days.querySelectorAll(".day:not([hidden])")];expand.textContent=visible.length&&visible.every(d=>d.open)?"Tümünü kapat":"Tümünü aç"}
  days.ontoggle=syncExpand;days.removeEventListener("toggle",days._syncExpand,true);days._syncExpand=syncExpand;days.addEventListener("toggle",syncExpand,true);
@@ -649,7 +649,74 @@ const dayTimeline=document.getElementById("v61timeline");
 const dayActions=document.getElementById("v61travelactions");
 const previousDay=document.getElementById("v61prev");
 const nextDay=document.getElementById("v61next");
-const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date());
+const tripDate=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid"}).format(new Date());
+const today=tripDate();
+// Weather uses the itinerary, not device geolocation. Only today's plan may display it.
+const WEATHER_CITIES={
+ "Toulouse":[43.6047,1.4442],"Málaga":[36.7213,-4.4214],"Ronda":[36.7462,-5.1612],
+ "Setenil":[36.8637,-5.1818],"Granada":[37.1773,-3.5986],"Córdoba":[37.8882,-4.7794],
+ "Sevilla":[37.3891,-5.9845],"Madrid":[40.4168,-3.7038],"Montpellier":[43.6108,3.8767]
+};
+function weatherCities(index){
+ const day=D.days[index];if(!day)return [];
+ if(day[0]===3)return ["Ronda","Setenil"];
+ if(day[0]===11)return ["Madrid","Montpellier"];
+ return [day[2].split(" → ").pop()].filter(city=>Object.hasOwn(WEATHER_CITIES,city));
+}
+function weatherSlot(index){return '<div class="trip-weather" data-weather-day="'+index+'" hidden aria-live="polite"></div>'}
+function weatherCondition(code){
+ if(code===0)return ["☀️","Açık"];
+ if(code===1||code===2)return ["🌤️","Parçalı bulutlu"];
+ if(code===3)return ["☁️","Bulutlu"];
+ if(code===45||code===48)return ["🌫️","Sisli"];
+ if(code>=51&&code<=57)return ["🌦️","Çisenti"];
+ if(code>=61&&code<=67||code>=80&&code<=82)return ["🌧️","Yağışlı"];
+ if(code>=71&&code<=77||code===85||code===86)return ["❄️","Karlı"];
+ if(code>=95&&code<=99)return ["⛈️","Gök gürültülü"];
+ return ["🌡️","Hava durumu"];
+}
+const weatherCache=new Map();
+const weatherTTL=15*60*1000;
+const weatherNumber=value=>typeof value==="number"&&Number.isFinite(value)?Math.round(value):null;
+async function getTripWeather(city,date){
+ const key=date+"|"+city,previous=weatherCache.get(key);
+ if(previous&&Date.now()-previous.at<previous.ttl)return previous.promise;
+ const entry={at:Date.now(),ttl:weatherTTL};
+ entry.promise=(async()=>{
+  try{
+   const [latitude,longitude]=WEATHER_CITIES[city];
+   const params=new URLSearchParams({latitude,longitude,current:"temperature_2m,weather_code",daily:"temperature_2m_max,temperature_2m_min,precipitation_probability_max",timezone:"auto",forecast_days:"1"});
+   const response=await fetch("https://api.open-meteo.com/v1/forecast?"+params,{signal:AbortSignal.timeout(10000),cache:"no-store"});
+   if(!response.ok)throw Error("weather unavailable");
+   const {current,daily}=await response.json();
+   if(current?.time?.slice(0,10)!==date||daily?.time?.[0]!==date||weatherNumber(current.temperature_2m)===null)throw Error("weather date mismatch");
+   return {temp:weatherNumber(current.temperature_2m),code:current.weather_code,min:weatherNumber(daily.temperature_2m_min?.[0]),max:weatherNumber(daily.temperature_2m_max?.[0]),rain:weatherNumber(daily.precipitation_probability_max?.[0]),time:current.time.slice(11,16)};
+  }catch(error){entry.at=Date.now();entry.ttl=2*60*1000;return null}
+ })();
+ weatherCache.set(key,entry);return entry.promise;
+}
+let weatherPaint=0;
+async function updateTripWeather(){
+ const paint=++weatherPaint,date=tripDate(),index=TRIP_DATES.indexOf(date);
+ const slots=[...document.querySelectorAll("[data-weather-day]")];
+ const active=slots.filter(slot=>index>=0&&Number(slot.dataset.weatherDay)===index);
+ slots.filter(slot=>!active.includes(slot)).forEach(slot=>{slot.hidden=true;slot.innerHTML=""});
+ if(!active.length)return;
+ const cities=weatherCities(index);if(!cities.length)return;
+ active.forEach(slot=>{slot.hidden=false;if(!slot.innerHTML)slot.textContent="Hava durumu yükleniyor…"});
+ const values=await Promise.all(cities.map(city=>getTripWeather(city,date)));
+ if(paint!==weatherPaint||date!==tripDate())return;
+ const rows=cities.map((city,i)=>{
+  const w=values[i];
+  if(!w)return '<div class="trip-weather-row"><b>'+escapeHtml(city)+'</b><span>Şu an hava durumu alınamadı.</span></div>';
+  const [icon,description]=weatherCondition(w.code);
+  const stats=[w.min!==null&&w.max!==null?'Min '+w.min+'° / Maks '+w.max+'°':"",w.rain!==null?'Yağış ihtimali %'+w.rain:""].filter(Boolean).join(" · ");
+  return '<div class="trip-weather-row"><div><b>'+escapeHtml(city)+'</b><span>'+icon+' '+description+'</span></div><div class="trip-weather-reading"><strong>'+w.temp+'°C</strong><small>'+escapeHtml(stats)+'</small></div><small class="trip-weather-time">Veri saati '+escapeHtml(w.time)+'</small></div>';
+ }).join("");
+ const html='<div class="trip-weather-label">Bugünün hava durumu <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>'+rows;
+ active.forEach(slot=>{if(slot.isConnected)slot.innerHTML=html});
+}
+
 const todayIndex=TRIP_DATES.indexOf(today);
 let activeDay=todayIndex>=0?todayIndex:today<TRIP_DATES[0]?0:TRIP_DATES.length-1;
 let currentView="v5home";
@@ -669,7 +736,7 @@ function renderTravel(){
  const done=travelDone[day[0]]||{};
  daySelect.value=String(activeDay);
  dayHero.innerHTML='<div class="v61dayhero"><div class="ey">'+escapeHtml(day[1])+'</div><h3>'+escapeHtml(day[2])+
-  '</h3><p>'+escapeHtml(day[3])+'</p><div class="v61progress" aria-hidden="true"><i></i></div>'+
+  '</h3><p>'+escapeHtml(day[3])+'</p>'+weatherSlot(activeDay)+'<div class="v61progress" aria-hidden="true"><i></i></div>'+
   '<p class="day-progress-text" aria-live="polite"></p><div id="nextStop" class="next-stop"></div></div>';
  dayActions.innerHTML=dayLodging(day[0])+dayRoutes(day[0]);
  const city=day[2].split(" → ").pop(),stay=DAY_HOTELS[day[0]];
@@ -683,6 +750,7 @@ function renderTravel(){
  travelProgress(day,done);
  previousDay.disabled=activeDay===0;
  nextDay.disabled=activeDay===D.days.length-1;
+ updateTripWeather();
 }
 
 function renderToday(){
@@ -756,6 +824,9 @@ document.getElementById("hideDone").onclick=()=>{hideCompleted=!hideCompleted;da
 function routeHash(initial=false){const [name,date]=location.hash.slice(1).split("/");const view=viewByHash[name]||(initial&&todayIndex>=0?"v61travel":"v5home");const day=TRIP_DATES.indexOf(date);navigate(view,{fromHash:true,day:day>=0?day:undefined});}
 window.addEventListener("popstate",()=>routeHash());window.addEventListener("hashchange",()=>routeHash());
 renderPlan();renderNotes();renderQuestions();renderTravel();renderToday();routeHash(true);
+setInterval(updateTripWeather,60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)updateTripWeather()});
+window.addEventListener("online",updateTripWeather);
 function onlineState(){const on=navigator.onLine;const el=document.getElementById("global-online");if(el){el.textContent=on?"Çevrimiçi":"Çevrimdışı";el.classList.toggle("offline",!on)}}
 window.addEventListener("online",onlineState);window.addEventListener("offline",onlineState);onlineState();
 if(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)document.body.classList.add("pwa-standalone");
@@ -763,3 +834,4 @@ if(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone
 save();
 window.ENDULUS_APP_READY=true;
 })();
+
