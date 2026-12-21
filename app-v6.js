@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.86";
+window.ENDULUS_APP_BUILD="6.2.87";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -584,7 +584,7 @@ function renderAgenda(day,done){
  return renderItems(main)+
   (optional.length?'<details class="agenda-options"><summary>İsteğe bağlı duraklar · '+optional.length+'</summary>'+renderItems(optional)+'</details>':"")+
   (foodDetails?'<details class="agenda-options"><summary>Yemek ve kahve seçenekleri</summary>'+foodDetails+'</details>':"")+
-  (window.endulusShopping?.(day[0]===3?["Ronda","Setenil"]:day[0]===11?["Madrid","Montpellier"]:[day[2].split(" → ").pop()])||"");
+  (!isTravel?'<button class="ctl shop-day-link" type="button" data-v5go="v5shopping" data-city="'+escapeHtml(day[2].split(" → ").pop())+'">🛍️ Alışveriş önerilerini aç</button>':"");
 }
 
 function renderPlan(){
@@ -765,7 +765,7 @@ function renderTravel(){
  dayActions.innerHTML=dayLodging(day[0])+dayRoutes(day[0]);
  const city=day[2].split(" → ").pop(),stay=DAY_HOTELS[day[0]];
  document.getElementById("dayQuick").innerHTML=[
-  ["v5transport","🚆 Ulaşım",city],["v5food","🍴 Yemek",city],["stays","🛏 Konaklama",stay],["book","🎟 Biletler",""],["v5realbudget","＋ Harcama",""],["v5notes","✎ Gün notu",""]
+  ["v5transport","🚆 Ulaşım",city],["v5food","🍴 Yemek",city],["v5shopping","🛍️ Alışveriş",city],["stays","🛏 Konaklama",stay],["book","🎟 Biletler",""],["v5realbudget","＋ Harcama",""],["v5notes","✎ Gün notu",""]
  ].map(([v,label,c])=>'<button type="button" data-dayquick="'+v+'" data-city="'+escapeHtml(c)+'">'+label+'</button>').join("");
  document.getElementById("todayBtn").disabled=todayIndex<0;document.getElementById("dayLogistics").open=false;
  document.getElementById("hideDone").setAttribute("aria-pressed",String(hideCompleted));
@@ -799,7 +799,7 @@ dayTimeline.addEventListener("click",event=>{
 });
 
 daySelect.innerHTML=D.days.map((d,i)=>'<option value="'+i+'">'+escapeHtml(d[1].split(" · ")[0]+" · "+d[2])+'</option>').join("");
-const hashes={v5home:"home",v61travel:"travel",plan:"plan",v5mapview:"map",cities:"cities",v5transport:"transport",stays:"stays",v5food:"food",book:"book",v5realbudget:"budget",v5notes:"notes",todo:"todo",flights:"flights",budget:"estimates"};
+const hashes={v5home:"home",v61travel:"travel",plan:"plan",v5mapview:"map",cities:"cities",v5transport:"transport",stays:"stays",v5food:"food",v5shopping:"shopping",book:"book",v5realbudget:"budget",v5notes:"notes",todo:"todo",flights:"flights",budget:"estimates"};
 const viewByHash=Object.fromEntries(Object.entries(hashes).map(([k,v])=>[v,k]));
 const more=document.getElementById("moreMenu"),moreButton=document.getElementById("moreNav");
 function closeMore(focus=false){more.hidden=true;moreButton.setAttribute("aria-expanded","false");if(focus)moreButton.focus()}
@@ -824,6 +824,7 @@ function navigate(view,opts={}){
  if(view==="v5mapview")setTimeout(()=>window.endulusMapInit?.(),35);
  if(opts.city){
   if(view==="v5food")window.endulusFoodCity?.(opts.city);
+  if(view==="v5shopping")window.endulusShoppingCity?.(opts.city);
   if(view==="v5transport"){window.endulusTransitCity?.(opts.city);window.endulusTransportDate?.(D.days[activeDay][1].split(" · ")[0].replace("Aralık","Ara").replace("Ocak","Oca"))}
   if(view==="stays"&&D.stays.some(s=>s[0]===opts.city)){stayCity=opts.city;renderStays();renderEditBar()}
  }
@@ -839,7 +840,7 @@ document.addEventListener("click",e=>{
  else if(nav.hasAttribute("data-mapday")){const i=D.days.findIndex(d=>d[2].split(" → ").includes(nav.dataset.mapday));if(i>=0)navigate("v61travel",{day:i})}
  else if(nav.hasAttribute("data-open-book")){bookingFilter="all";renderBookings();navigate("book");document.querySelector('[data-bookid="'+nav.dataset.openBook+'"]')?.scrollIntoView({block:"start",behavior:"instant"})}
  else if(nav.hasAttribute("data-dayquick"))navigate(nav.dataset.dayquick,{city:nav.dataset.city,dayNote:nav.dataset.dayquick==="v5notes",expense:nav.dataset.dayquick==="v5realbudget",dayBookings:nav.dataset.dayquick==="book"});
- else navigate(nav.dataset.v||nav.dataset.v5go||nav.dataset.jump);
+ else navigate(nav.dataset.v||nav.dataset.v5go||nav.dataset.jump,{city:nav.dataset.city});
 });
 daySelect.onchange=()=>selectDay(Number(daySelect.value));
 previousDay.onclick=()=>selectDay(activeDay-1);
