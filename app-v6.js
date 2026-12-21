@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.89";
+window.ENDULUS_APP_BUILD="6.2.90";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -269,8 +269,8 @@ const LUGGAGE={
  "Córdoba": [
   "Otogar bagaj dolapları",
   "Estación de Autobuses de Córdoba",
-  "https://www.estacionautobusescordoba.es/servicios-estacion/consignas/",
-  "İstasyon 06:00–01:00; dolap boyutu ve müsaitliğini önceden kontrol et."
+  "https://www.estacionautobusescordoba.es/consignas/",
+  "06:00–01:00 · otomatik (kartla): M 5 € (1 kabin valizi + küçük çanta), L 6 € (2 kabin valizi + sırt çantası), XL 9,50 € (4 kabin valizine kadar). Manuel, bilgi noktasından jetonla: 7 €. Üç kabin valizi için XL 9,50 € iyi seçenek; süre ve müsaitliği kontrol et."
  ],
  "Sevilla": [
   "Stow Your Bags · Santa Justa",
