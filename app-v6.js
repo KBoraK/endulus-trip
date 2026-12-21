@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.88";
+window.ENDULUS_APP_BUILD="6.2.89";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -584,7 +584,7 @@ function renderAgenda(day,done){
  return renderItems(main)+
   (optional.length?'<details class="agenda-options"><summary>İsteğe bağlı duraklar · '+optional.length+'</summary>'+renderItems(optional)+'</details>':"")+
   (foodDetails?'<details class="agenda-options"><summary>Yemek ve kahve seçenekleri</summary>'+foodDetails+'</details>':"")+
-  (!isTravel?'<button class="ctl shop-day-link" type="button" data-v5go="v5shopping" data-city="'+escapeHtml(day[2].split(" → ").pop())+'">🛍️ Alışveriş önerilerini aç</button>':"");
+  (!isTravel&&SHOP_CITIES.includes(day[2].split(" → ").pop())?'<button class="ctl shop-day-link" type="button" data-v5go="v5shopping" data-city="'+escapeHtml(day[2].split(" → ").pop())+'">🛍️ Alışveriş önerilerini aç</button>':"");
 }
 
 function renderPlan(){
@@ -765,7 +765,7 @@ function renderTravel(){
  dayActions.innerHTML=dayLodging(day[0])+dayRoutes(day[0]);
  const city=day[2].split(" → ").pop(),stay=DAY_HOTELS[day[0]];
  document.getElementById("dayQuick").innerHTML=[
-  ["v5transport","🚆 Ulaşım",city],["v5food","🍴 Yemek",city],["v5shopping","🛍️ Alışveriş",city],["stays","🛏 Konaklama",stay],["book","🎟 Biletler",""],["v5realbudget","＋ Harcama",""],["v5notes","✎ Gün notu",""]
+  ["v5transport","🚆 Ulaşım",city],["v5food","🍴 Yemek",city],...(SHOP_CITIES.includes(city)?[["v5shopping","🛍️ Alışveriş",city]]:[]),["stays","🛏 Konaklama",stay],["book","🎟 Biletler",""],["v5realbudget","＋ Harcama",""],["v5notes","✎ Gün notu",""]
  ].map(([v,label,c])=>'<button type="button" data-dayquick="'+v+'" data-city="'+escapeHtml(c)+'">'+label+'</button>').join("");
  document.getElementById("todayBtn").disabled=todayIndex<0;document.getElementById("dayLogistics").open=false;
  document.getElementById("hideDone").setAttribute("aria-pressed",String(hideCompleted));
