@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.84";
+window.ENDULUS_APP_BUILD="6.2.85";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -583,7 +583,8 @@ function renderAgenda(day,done){
   ' · '+escapeHtml(description)+'</p>').join("")+'</div>':"";
  return renderItems(main)+
   (optional.length?'<details class="agenda-options"><summary>İsteğe bağlı duraklar · '+optional.length+'</summary>'+renderItems(optional)+'</details>':"")+
-  (foodDetails?'<details class="agenda-options"><summary>Yemek ve kahve seçenekleri</summary>'+foodDetails+'</details>':"");
+  (foodDetails?'<details class="agenda-options"><summary>Yemek ve kahve seçenekleri</summary>'+foodDetails+'</details>':"")+
+  (window.endulusShopping?.(day[0]===3?["Ronda","Setenil"]:day[0]===11?["Madrid","Montpellier"]:[day[2].split(" → ").pop()])||"");
 }
 
 function renderPlan(){
