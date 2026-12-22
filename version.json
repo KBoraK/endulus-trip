@@ -1,5 +1,5 @@
 {
-  "build": "6.2.83",
-  "updated": "2026-12-20",
-  "note": "Show each upcoming itinerary day's forecast and live conditions on the current day."
+  "build": "6.2.91",
+  "updated": "2026-12-22",
+  "note": "Move home refund tracking below quick access."
 }
