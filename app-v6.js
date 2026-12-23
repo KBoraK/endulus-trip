@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.92";
+window.ENDULUS_APP_BUILD="6.2.93";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -255,10 +255,10 @@ function bookedActivityTotal(){return Object.keys(state.reservations).filter(id=
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 const LUGGAGE={
  "Málaga": [
-  "Málaga Center Lockers",
-  "Calle Cárcer 1, Málaga",
-  "https://www.malagacenterlockers.com/",
-  "24 saat açık · L 5 €, XL 12 € (4 kabin valizine kadar), XXL 14 € / 24 saat. 3 kabin valizi için XL önerilir. Brunchit Alcazabilla’ya yakın; apartmana giderken valizleri al."
+  "LOCK & enjoy! Alameda Principal",
+  "Calle Panaderos 24, Málaga",
+  "https://lockandenjoy.com/en/malaga-chooselockers/alameda-principal-en/",
+  "24 saat · Centro-Alameda’dan yaklaşık 300 m / 4–5 dk. XL 4 kabin valizi + 1 sırt çantası; 3,90 €/saatten itibaren. Günlük toplam rezervasyonda. Alternatif: Málaga Center Lockers, Calle Cárcer 1, XL 12 €/24 saat."
  ],
  "Granada": [
   "Plaza Nueva Locker",
