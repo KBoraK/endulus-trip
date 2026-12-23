@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.91";
+window.ENDULUS_APP_BUILD="6.2.92";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -255,10 +255,10 @@ function bookedActivityTotal(){return Object.keys(state.reservations).filter(id=
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 const LUGGAGE={
  "Málaga": [
-  "Lock & Store · Larios",
-  "Calle Esparteros 9, Málaga",
-  "https://www.lockandstore.es/",
-  "07:30–00:00 · günlük 9,50 €’dan; Calle Cañón 7 ikinci şube."
+  "Málaga Center Lockers",
+  "Calle Cárcer 1, Málaga",
+  "https://www.malagacenterlockers.com/",
+  "24 saat açık · L 5 €, XL 12 € (4 kabin valizine kadar), XXL 14 € / 24 saat. 3 kabin valizi için XL önerilir. Brunchit Alcazabilla’ya yakın; apartmana giderken valizleri al."
  ],
  "Granada": [
   "Plaza Nueva Locker",
