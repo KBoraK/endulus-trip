@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.93";
+window.ENDULUS_APP_BUILD="6.2.94";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -558,7 +558,7 @@ function renderDayItem(day,item,done,isTravel){
  const booked=id&&state.reservations[id]?.status==="booked";
  const brief=(booked?(state.reservations[id]?.time?"Bilet alındı · "+state.reservations[id].time:"Bilet alındı.") : rawBrief)+(booked&&options.meeting?" · "+options.meeting:"");
  const name=fullName.replace(/ · BOOKED$/,"");
- const mapLink=options.mapUrl?externalLink(options.mapUrl,"Buluşma noktası · Maps"):options.map?externalLink(maps(options.map),"Harita"):"";
+ const mapLink=options.mapUrl?externalLink(options.mapUrl,options.mapLabel||"Buluşma noktası · Maps"):options.map?externalLink(maps(options.map),"Harita"):"";
  const officialLink=link?externalLink(link,tag.startsWith("Tur")?"Tur bağlantısı":tag==="Rezervasyon"?"Bilet bağlantısı":"Ziyaret bağlantısı"):"";
  const meta=[booked||tag.includes("BOOKED")?"Rezerveli":"",price!=null?money(price)+" / kişi":""].filter(Boolean);
  const details=itemDetails(day,item);
