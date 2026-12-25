@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.95";
+window.ENDULUS_APP_BUILD="6.2.96";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -469,7 +469,7 @@ const DAY_TRANSFERS=()=>({
   ["San Miguel Bajo → konaklama","San Miguel Bajo Granada",stayMap("Granada"),"walking"],
   ["Granada otogarı → konaklama · taksi","Granada Estación de Autobuses",stayMap("Granada"),"driving"]
  ],
- 5:[["Alhambra → Realejo","Puerta de la Justicia Alhambra Granada","Campo del Príncipe Granada","walking"]],
+ 5:[["Alhambra → Realejo → José Guerrero → ışık gösterisi","Puerta de la Justicia Alhambra Granada","Calle Ángel Ganivet Granada","walking",["Campo del Príncipe Granada","Centro José Guerrero Granada"]]],
  6:[
   ["Granada konaklama → otogar",stayMap("Granada"),"Granada Estación de Autobuses","driving"],
   ["Córdoba otogarı → konaklama","Estación de Autobuses de Córdoba",stayMap("Córdoba"),"walking"],
