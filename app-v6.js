@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.96";
+window.ENDULUS_APP_BUILD="6.2.97";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -528,7 +528,8 @@ function dayRoutes(day){
  const primary=walk?externalLink(travelDir(stayMap(walk[0]),walk[2],"walking",walk[3]),"Yürü · "+walk[1],"primary"):"";
  const transfers=(DAY_TRANSFERS()[day]||[]).map(([label,from,to,mode,via])=>
   externalLink(travelDir(from,to,mode,via),label,""));
- return '<div class="v61travelactions">'+primary+transfers.join("")+'</div>';
+ const stations=day===4?externalLink("https://maps.app.goo.gl/qmnKsqrgVzyhbhHQ8","Granada otogarı · Maps"):day===6?externalLink("https://maps.app.goo.gl/qmnKsqrgVzyhbhHQ8","Granada otogarı · Maps")+externalLink("https://maps.app.goo.gl/t8Rhb6RvSY2EJ2su7","Córdoba otogarı · Maps"):"";
+ return '<div class="v61travelactions">'+primary+transfers.join("")+stations+'</div>';
 }
 
 function dayLodging(day){
