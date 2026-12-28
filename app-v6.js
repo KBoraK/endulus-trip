@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-window.ENDULUS_APP_BUILD="6.2.98";
+window.ENDULUS_APP_BUILD="6.2.99";
 document.documentElement.dataset.appBuild=window.ENDULUS_APP_BUILD;
 if(typeof D==="undefined") return;
 const KEY="endulusStateV6";
@@ -273,10 +273,10 @@ const LUGGAGE={
   "06:00–01:00 · otomatik (kartla): M 5 € (1 kabin valizi + küçük çanta), L 6 € (2 kabin valizi + sırt çantası), XL 9,50 € (4 kabin valizine kadar). Manuel, bilgi noktasından jetonla: 7 €. Üç kabin valizi için XL 9,50 € iyi seçenek; süre ve müsaitliği kontrol et."
  ],
  "Sevilla": [
-  "Stow Your Bags · Santa Justa",
-  "Avenida José Laguillo 22, Sevilla",
-  "https://www.stowyourbags.com/es/shop/sevilla/estacion-de-santa-justa/",
-  "07:00–23:00 · dolap boyutuna göre rezervasyon."
+  "Belockal Estación · Puerta Carmona",
+  "Av. Menéndez Pelayo 65, Sevilla",
+  "https://belockal.drop-point.com/booking-engine?locker_ref=BELOCKAL2",
+  "24 saat · konaklamaya yaklaşık 200–300 m / 3–5 dk (tahmini). 4 saat: M 6 €, L 9,50 €, XL 13,50 €; 8 saat: M 7,50 €, L 10,90 €, XL 15 €; 24 saat: M 9 €, L 12 €, XL 16 €. Üç kabin valizi: XL 8 saat 15 € önerilir. Erken valiz teslimi yoksa kullan; rezervasyon ve müsaitliği kontrol et. Yedek: Stow Your Bags · Santa Justa."
  ],
  "Madrid": [
   "Star Lockers",
@@ -479,6 +479,8 @@ const DAY_TRANSFERS=()=>({
  8:[
   ["Córdoba konaklama → Julio Anguita (Renfe biniş noktası teyit)",stayMap("Córdoba"),"Estación Córdoba Julio Anguita","walking"],
   ["Santa Justa → Sevilla Airbnb","Sevilla Santa Justa",stayMap("Sevilla"),"walking"],
+  ["Santa Justa → Belockal (valiz)","Sevilla Santa Justa","Belockal Estación – Puerta Carmona, Avenida Menéndez Pelayo 65, Sevilla","walking"],
+  ["Belockal → Sevilla Airbnb (valiz alımı)","Belockal Estación – Puerta Carmona, Avenida Menéndez Pelayo 65, Sevilla",stayMap("Sevilla"),"walking"],
   ["Airbnb → Triana → Torre del Oro",stayMap("Sevilla"),"Torre del Oro Sevilla","walking",["Mercado de Triana Sevilla","Puente de Isabel II Sevilla","Plaza de Toros de la Maestranza Sevilla"]]
  ],
  10:[
